@@ -14,7 +14,11 @@ if (-not $clang) {
   }
 }
 
-cmake -S $root -B $build -G "Ninja"
+$qtPrefix = "C:\Qt\6.8.3\llvm-mingw_64"
+if (Test-Path $qtPrefix) {
+  $env:CMAKE_PREFIX_PATH = $qtPrefix
+}
+cmake -S $root -B $build -G "Ninja" -DCMAKE_PREFIX_PATH="$qtPrefix"
 if ($LASTEXITCODE -ne 0) {
   cmake -S $root -B $build -G "MinGW Makefiles"
 }
