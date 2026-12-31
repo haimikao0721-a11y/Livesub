@@ -240,6 +240,74 @@ MangaPageResult Engine::ProcessMangaPage(const MangaRequest& request) {
   return page;
 }
 
+VideoChunkResponse Engine::TranslateCaptions(
+    const std::string& mediaKey,
+    const std::vector<SubtitleCue>& cues,
+    const std::string& sourceLang) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  VideoChunkResponse response;
+  lastNotice_.clear();
+  auto started = std::chrono::steady_clock::now();
+  response.traceId = traceLog_.NewTraceId();
+  traceLog_.Write("info", response.traceId, "run", "start", 0, "开始处理视频字幕轨。");
+  const auto& settings = settings_.Get();
+  std::string cacheKey = mediaKey;
+  if (settings.openMode) {
+    cacheKey += "|open";
+  }
+  std::string resolvedSource = sourceLang.empty() ? settings.sourceLang : sourceLang;
+  for (auto cue : cues) {
+    if (cue.sourceText.empty()) {
+      continue;
+    }
+    if (CacheOn()) {
+      auto cached = cache_.LoadVideoCues(cacheKey, settings.targetLang, cue.startMs, cue.endMs);
+      bool reused = false;
+      for (const auto& item : cached) {
+        if (item.startMs == cue.startMs && item.endMs == cue.endMs && item.sourceText == cue.sourceText) {
+          response.cues.push_back(item);
+          reused = true;
+          break;
+        }
+      }
+      if (reused) {
+        continue;
+      }
+    }
+    bool usedLocal = false;
+    TranslateRequest request{cue.sourceText, resolvedSource == "auto" ? DetectLangHint(cue.sourceText) : resolvedSource, settings.targetLang};
+    auto translated = RunTranslate(request, usedLocal);
+    cue.translatedText = translated.ok ? translated.text : cue.sourceText;
+    cue.sourceLang = request.sourceLang;
+    cue.targetLang = settings.targetLang;
+    cue.corrected = false;
+    if (CacheOn()) {
+      cache_.SaveVideoCue(cacheKey, cue);
+    }
+    response.cues.push_back(cue);
+    response.usedLocalFallback = response.usedLocalFallback || usedLocal;
+  }
+  response.ok = !response.cues.empty();
+  response.notice = response.ok ? "视频字幕轨已翻译。" : "当前视频没有可翻译的字幕轨。";
+  traceLog_.Write(response.ok ? "info" : "warn", response.traceId, "caption", response.ok ? "ok" : "empty", ElapsedMs(started), response.notice);
+  return response;
+}
+
+VideoChunkResponse Engine::LoadTimedCues(const std::string& mediaKey, int64_t startMs, int64_t endMs) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  VideoChunkResponse response;
+  const auto& settings = settings_.Get();
+  std::string cacheKey = mediaKey;
+  if (settings.openMode) {
+    cacheKey += "|open";
+  }
+  response.cues = cache_.LoadVideoCues(cacheKey, settings.targetLang, startMs, endMs);
+  response.ok = !response.cues.empty();
+  response.cacheHit = response.ok;
+  response.notice = response.ok ? "已读取该时间点的字幕。" : "该时间点还没有字幕。";
+  return response;
+}
+
 std::vector<SubtitleCue> Engine::TranslateBatch(const std::vector<std::string>& texts, const std::string& sourceLang) {
   std::vector<SubtitleCue> cues;
   for (const auto& text : texts) {

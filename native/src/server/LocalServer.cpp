@@ -177,6 +177,68 @@ bool LocalServer::Start() {
       }
     });
 
+    server->Post("/v1/video/captions", [this](const httplib::Request& request, httplib::Response& response) {
+      if (!CheckToken(request, token_)) {
+        WriteUnauthorized(traceLog_, response);
+        return;
+      }
+      try {
+        json body = json::parse(request.body);
+        std::string mediaUrl = body.value("mediaUrl", "");
+        std::string mediaKey = body.value("mediaKey", MakeMediaKey(mediaUrl));
+        std::vector<SubtitleCue> cues;
+        if (body.contains("cues") && body["cues"].is_array()) {
+          for (const auto& item : body["cues"]) {
+            cues.push_back(CueFromJson(item));
+          }
+        }
+        auto result = engine_.TranslateCaptions(mediaKey, cues, body.value("sourceLang", "auto"));
+        json outCues = json::array();
+        for (const auto& cue : result.cues) {
+          outCues.push_back(CueToJson(cue));
+        }
+        json out = {
+            {"ok", result.ok},
+            {"notice", result.notice},
+            {"traceId", result.traceId},
+            {"cues", outCues},
+            {"settings", settings_.ToPublicJson()},
+        };
+        response.set_content(out.dump(), "application/json");
+      } catch (...) {
+        response.status = 400;
+        response.set_content("{\"ok\":false,\"notice\":\"这次字幕轨请求内容不完整。当前没有生成译文，你可以稍后重试。\"}", "application/json");
+      }
+    });
+
+    server->Post("/v1/video/cues", [this](const httplib::Request& request, httplib::Response& response) {
+      if (!CheckToken(request, token_)) {
+        WriteUnauthorized(traceLog_, response);
+        return;
+      }
+      try {
+        json body = json::parse(request.body);
+        std::string mediaUrl = body.value("mediaUrl", "");
+        std::string mediaKey = body.value("mediaKey", MakeMediaKey(mediaUrl));
+        auto result = engine_.LoadTimedCues(mediaKey, body.value("startMs", 0), body.value("endMs", 0));
+        json outCues = json::array();
+        for (const auto& cue : result.cues) {
+          outCues.push_back(CueToJson(cue));
+        }
+        json out = {
+            {"ok", result.ok},
+            {"cacheHit", result.cacheHit},
+            {"notice", result.notice},
+            {"cues", outCues},
+            {"settings", settings_.ToPublicJson()},
+        };
+        response.set_content(out.dump(), "application/json");
+      } catch (...) {
+        response.status = 400;
+        response.set_content("{\"ok\":false,\"notice\":\"这次字幕读取请求内容不完整。你可以稍后重试。\"}", "application/json");
+      }
+    });
+
     server->Post("/v1/manga/page", [this](const httplib::Request& request, httplib::Response& response) {
       if (!CheckToken(request, token_)) {
         WriteUnauthorized(traceLog_, response);
