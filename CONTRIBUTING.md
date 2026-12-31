@@ -1,4 +1,4 @@
-# 贡献规范/LiveSub-贡献规范
+# Contributing/LiveSub-Contributing
 
 欢迎参与 LiveSub。提交前请先阅读本规范。文档默认中英双语，先中文后英文；也可以只写其中一种语言。
 
@@ -10,12 +10,10 @@
 - tag3: 合并 Pull Request 只使用 Squash，不使用 merge commit，也不使用 rebase 合并
 
 ### tag2: 标题写法
-文档、提交说明和 Pull Request 标题统一使用：`目的/工具-目的`
-
-示例：
-- tag1: `实时字幕翻译/LiveSub-实时字幕翻译`
-- tag2: `贡献规范/LiveSub-贡献规范`
-- tag3: `字幕缓存/LiveSub-字幕缓存`
+- tag1: 文档目录名、文件名和文档标题使用英文，不出现中文
+- tag2: 文档标题使用 `Purpose/LiveSub-Purpose`，例如 `Contributing/LiveSub-Contributing`
+- tag3: 提交说明和 Pull Request 标题使用 `目的/工具-目的`
+- tag4: 提交示例：`实时字幕翻译/LiveSub-实时字幕翻译`
 
 ### tag3: 命名规范
 - tag1: 函数使用大驼峰，例如 `TranslateText`
@@ -50,12 +48,10 @@
 - tag3: Pull Requests are merged with Squash only, not merge commits or rebase merges
 
 ### tag2: Title format
-Documents, commit messages, and Pull Request titles use: `Purpose/Tool-Purpose`
-
-Examples:
-- tag1: `实时字幕翻译/LiveSub-实时字幕翻译`
-- tag2: `贡献规范/LiveSub-贡献规范`
-- tag3: `字幕缓存/LiveSub-字幕缓存`
+- tag1: Document folder names, file names, and document titles use English only
+- tag2: Document titles use `Purpose/LiveSub-Purpose`, for example `Contributing/LiveSub-Contributing`
+- tag3: Commit messages and Pull Request titles use `目的/工具-目的`
+- tag4: Commit example: `实时字幕翻译/LiveSub-实时字幕翻译`
 
 ### tag3: Naming rules
 - tag1: Functions use PascalCase, for example `TranslateText`

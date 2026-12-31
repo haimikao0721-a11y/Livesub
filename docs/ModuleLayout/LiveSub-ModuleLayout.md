@@ -1,4 +1,4 @@
-# 模块结构/LiveSub-模块结构
+# Module Layout/LiveSub-Module Layout
 
 本文说明 LiveSub 拆分后的模块边界。文档先中文后英文。
 
@@ -27,12 +27,12 @@
 - tag4: `extension/offscreen`：页内音频采集
 
 ### tag4: 文档模块
-- tag1: `docs/模块结构/LiveSub-模块结构.md`
-- tag2: `docs/本机服务/LiveSub-本机服务.md`
-- tag3: `docs/浏览器插件/LiveSub-浏览器插件.md`
-- tag4: `docs/宽松模式/LiveSub-宽松模式.md`
-- tag5: `docs/运行复查链路/LiveSub-运行复查链路.md`
-- tag6: `docs/工程规范/LiveSub-工程规范.md`
+- tag1: `docs/ModuleLayout/LiveSub-ModuleLayout.md`
+- tag2: `docs/LocalService/LiveSub-LocalService.md`
+- tag3: `docs/BrowserExtension/LiveSub-BrowserExtension.md`
+- tag4: `docs/OpenMode/LiveSub-OpenMode.md`
+- tag5: `docs/RuntimeReview/LiveSub-RuntimeReview.md`
+- tag6: `docs/EngineeringRules/LiveSub-EngineeringRules.md`
 
 ## English
 
@@ -61,9 +61,9 @@ This document describes LiveSub module boundaries after the split. Chinese comes
 - tag4: `extension/offscreen`: tab audio capture
 
 ### tag4: Doc modules
-- tag1: `docs/模块结构/LiveSub-模块结构.md`
-- tag2: `docs/本机服务/LiveSub-本机服务.md`
-- tag3: `docs/浏览器插件/LiveSub-浏览器插件.md`
-- tag4: `docs/宽松模式/LiveSub-宽松模式.md`
-- tag5: `docs/运行复查链路/LiveSub-运行复查链路.md`
-- tag6: `docs/工程规范/LiveSub-工程规范.md`
+- tag1: `docs/ModuleLayout/LiveSub-ModuleLayout.md`
+- tag2: `docs/LocalService/LiveSub-LocalService.md`
+- tag3: `docs/BrowserExtension/LiveSub-BrowserExtension.md`
+- tag4: `docs/OpenMode/LiveSub-OpenMode.md`
+- tag5: `docs/RuntimeReview/LiveSub-RuntimeReview.md`
+- tag6: `docs/EngineeringRules/LiveSub-EngineeringRules.md`

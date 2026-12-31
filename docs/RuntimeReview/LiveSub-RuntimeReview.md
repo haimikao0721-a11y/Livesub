@@ -1,4 +1,4 @@
-# 运行复查链路/LiveSub-运行复查链路
+# Runtime Review/LiveSub-Runtime Review
 
 本文说明 LiveSub 的全链路机制：运行、报错、日志、复查。第一版已经按这个方案落地。文档先中文后英文。
 

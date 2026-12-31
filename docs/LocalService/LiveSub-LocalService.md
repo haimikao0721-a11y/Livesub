@@ -1,4 +1,4 @@
-# 本机服务/LiveSub-本机服务
+# Local Service/LiveSub-Local Service
 
 本文说明 LiveSub 本机中间层。文档先中文后英文。
 

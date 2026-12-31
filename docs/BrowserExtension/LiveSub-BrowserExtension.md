@@ -1,4 +1,4 @@
-# 浏览器插件/LiveSub-浏览器插件
+# Browser Extension/LiveSub-Browser Extension
 
 本文说明 LiveSub 浏览器插件模块。文档先中文后英文。
 
