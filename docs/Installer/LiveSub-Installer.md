@@ -13,17 +13,18 @@
 ### tag2: 生成
 - tag1: 先运行 `scripts/build.ps1`
 - tag2: 再运行 `scripts/build-installer.ps1`
-- tag3: 生成文件是 `dist/LiveSub-Setup.exe`
+- tag3: 生成文件是 `dist/LiveSub-0.0.1-beta-Setup.exe`
 
 ### tag3: 安装内容
-- tag1: `LiveSub.exe` 和运行库
-- tag2: `extension/` 浏览器插件
-- tag3: `helpers/` 轻量宽松模式脚本和词典
-- tag4: 开始菜单快捷方式
+- tag1: `app/`：主程序、运行库和启动脚本
+- tag2: `extension/`：浏览器插件
+- tag3: `helpers/`：轻量宽松模式脚本和词典
+- tag4: `docs/`：中英文说明文档
+- tag5: 开始菜单快捷方式
 
 ### tag4: 使用
 - tag1: 运行安装包，选择位置和语言
-- tag2: 启动安装目录中的 `LiveSub.exe`
+- tag2: 启动安装目录中的 `app/LiveSub.exe`
 - tag3: 在浏览器加载安装目录中的 `extension/`
 - tag4: 静默安装可用 `setup-livesub.ps1 -Silent -InstallDir <path> -UiLang zh`
 
@@ -40,16 +41,17 @@ This document describes the lightweight LiveSub installer. Chinese comes first, 
 ### tag2: Build
 - tag1: Run `scripts/build.ps1` first
 - tag2: Then run `scripts/build-installer.ps1`
-- tag3: The output file is `dist/LiveSub-Setup.exe`
+- tag3: The output file is `dist/LiveSub-0.0.1-beta-Setup.exe`
 
 ### tag3: Installed content
-- tag1: `LiveSub.exe` and runtime libraries
+- tag1: `app/`: main program, runtime libraries, and start script
 - tag2: The `extension/` browser extension
 - tag3: Lightweight open-mode helpers and dictionary in `helpers/`
-- tag4: A Start menu shortcut
+- tag4: `docs/`: bilingual documentation
+- tag5: A Start menu shortcut
 
 ### tag4: Usage
 - tag1: Run the installer, then choose location and language
-- tag2: Start `LiveSub.exe` from the install folder
+- tag2: Start `app/LiveSub.exe` from the install folder
 - tag3: Load `extension/` from the install folder in the browser
 - tag4: Silent install can use `setup-livesub.ps1 -Silent -InstallDir <path> -UiLang zh`
