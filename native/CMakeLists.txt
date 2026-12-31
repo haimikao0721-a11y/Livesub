@@ -73,6 +73,12 @@ if(WIN32)
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_CURRENT_SOURCE_DIR}/resources/providers
             $<TARGET_FILE_DIR:LiveSub>/providers)
+  add_custom_target(LiveSubProviderResources ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_CURRENT_SOURCE_DIR}/resources/providers
+            $<TARGET_FILE_DIR:LiveSub>/providers
+    COMMENT "Copy provider icons")
+  add_dependencies(LiveSubProviderResources LiveSub)
 endif()
 
 add_executable(LiveSubTests
