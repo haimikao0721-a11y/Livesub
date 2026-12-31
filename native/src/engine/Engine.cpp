@@ -232,6 +232,14 @@ MangaPageResult Engine::ProcessMangaPage(const MangaRequest& request) {
   return page;
 }
 
+std::vector<SubtitleCue> Engine::TranslateBatch(const std::vector<std::string>& texts, const std::string& sourceLang) {
+  std::vector<SubtitleCue> cues;
+  for (const auto& text : texts) {
+    cues.push_back(TranslateText(text, sourceLang));
+  }
+  return cues;
+}
+
 SubtitleCue Engine::TranslateText(const std::string& text, const std::string& sourceLang) {
   std::lock_guard<std::mutex> lock(mutex_);
   lastNotice_.clear();

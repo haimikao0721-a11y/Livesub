@@ -7,7 +7,7 @@
 ### tag1: 职责
 - tag1: 采集当前页音频和漫画图片
 - tag2: 把请求发给本机服务
-- tag3: 在页面上叠加字幕和漫画译文
+- tag3: 在页面上叠加字幕和漫画译文，也可以替换当前可见文字
 - tag4: 不保存 API 密钥
 
 ### tag2: 文件分工
@@ -15,8 +15,9 @@
 - tag2: `content/OverlayUi.js`：字幕层和页面按钮
 - tag3: `content/MangaOverlay.js`：可见漫画识别与覆盖
 - tag4: `content/ContentMain.js`：页面消息入口
-- tag5: `popup/PopupMain.js`：连接、语言、宽松模式、内置词典和可选本地大模型
-- tag6: `offscreen/OffscreenMain.js`：页内录音
+- tag5: `content/PageTextReplace.js`：收集并替换当前可见文字
+- tag6: `popup/PopupMain.js`：连接、语言、宽松模式、内置词典和可选本地大模型
+- tag7: `offscreen/OffscreenMain.js`：页内录音
 
 ### tag3: 使用顺序
 - tag1: 先启动本机服务
@@ -25,6 +26,7 @@
 - tag4: 需要时再打开宽松模式
 - tag5: 宽松模式里可以按需开关内置词典
 - tag6: 电脑带得动时，可以改用可选的本地大模型
+- tag7: 需要时可以替换当前可见网页文字，也可以再恢复原文
 
 ## English
 
@@ -33,7 +35,7 @@ This document describes the LiveSub browser extension modules. Chinese comes fir
 ### tag1: Duties
 - tag1: Capture current-page audio and manga images
 - tag2: Send requests to the local service
-- tag3: Overlay subtitles and manga translations on the page
+- tag3: Overlay subtitles and manga translations on the page, and replace visible page text
 - tag4: Do not store API keys
 
 ### tag2: File split
@@ -41,8 +43,9 @@ This document describes the LiveSub browser extension modules. Chinese comes fir
 - tag2: `content/OverlayUi.js`: subtitle layer and page button
 - tag3: `content/MangaOverlay.js`: visible manga recognition and covers
 - tag4: `content/ContentMain.js`: page message entry
-- tag5: `popup/PopupMain.js`: connection, language, open mode, built-in dictionary, and optional local large model
-- tag6: `offscreen/OffscreenMain.js`: in-tab recording
+- tag5: `content/PageTextReplace.js`: collect and replace visible page text
+- tag6: `popup/PopupMain.js`: connection, language, open mode, built-in dictionary, and optional local large model
+- tag7: `offscreen/OffscreenMain.js`: in-tab recording
 
 ### tag3: Usage order
 - tag1: Start the local service first
@@ -51,3 +54,4 @@ This document describes the LiveSub browser extension modules. Chinese comes fir
 - tag4: Turn open mode on when needed
 - tag5: In open mode, the built-in dictionary can be turned on or off as needed
 - tag6: When the computer can run it, the optional local large model can be selected
+- tag7: Visible page text can be replaced when needed, then restored
