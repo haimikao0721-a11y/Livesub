@@ -31,6 +31,7 @@ void TuiApp::PrintMenu() const {
             << " | 漫画: " << settings.mangaProvider
             << " | 缓存: " << (settings.cacheEnabled == 1 ? "开" : settings.cacheEnabled == 0 ? "关" : "未选择")
             << " | 宽松模式: " << (settings.openMode ? "开" : "关")
+            << " | 词典: " << (settings.openDict ? "开" : "关")
             << "\n";
   std::cout << "1) 修改语言和引擎\n";
   std::cout << "2) 填写 API 密钥\n";
@@ -40,6 +41,7 @@ void TuiApp::PrintMenu() const {
   std::cout << "6) 字幕样式\n";
   std::cout << "7) 按运行编号复查\n";
   std::cout << "8) 切换宽松模式\n";
+  std::cout << "9) 切换内置词典\n";
   std::cout << "0) 退出\n";
   std::cout << "请选择: ";
 }
@@ -182,6 +184,15 @@ int TuiApp::Run() {
         std::cout << "宽松模式已开启。之后漫画和翻译只使用 OCR 与机器翻译。\n";
       } else {
         std::cout << "宽松模式已关闭。之后恢复原来的看图和大模型翻译。\n";
+      }
+    }
+    else if (choice == "9") {
+      settings_.Get().openDict = !settings_.Get().openDict;
+      settings_.Save();
+      if (settings_.Get().openDict) {
+        std::cout << "内置词典已开启。常见短句会先查词典，再交给机器翻译。\n";
+      } else {
+        std::cout << "内置词典已关闭。之后只使用轻量机器翻译。\n";
       }
     }
     else if (choice == "6") {

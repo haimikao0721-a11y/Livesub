@@ -18,3 +18,5 @@ extension/dist/
 .livesub/
 secrets.json
 keys.bin
+__pycache__/
+*.pyc
