@@ -46,6 +46,10 @@ std::string OpenModePipeline::FindHelper() const {
     if (FileExists(besideExe)) {
       return besideExe;
     }
+    std::string parentHelpers = JoinPath(JoinPath(JoinPath(GetExeDir(), ".."), "helpers"), name);
+    if (FileExists(parentHelpers)) {
+      return parentHelpers;
+    }
     std::string fromBuild = JoinPath(JoinPath(JoinPath(GetExeDir(), ".."), ".."), "helpers");
     std::string helper = JoinPath(fromBuild, name);
     if (FileExists(helper)) {

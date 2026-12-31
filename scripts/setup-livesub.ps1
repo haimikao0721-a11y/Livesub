@@ -7,8 +7,18 @@
 
 $ErrorActionPreference = "Stop"
 $payloadRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
-if (-not (Test-Path (Join-Path $payloadRoot "LiveSub.exe"))) {
+if (Test-Path (Join-Path $payloadRoot "payload\app\LiveSub.exe")) {
   $payloadRoot = Join-Path $payloadRoot "payload"
+} elseif (-not (Test-Path (Join-Path $payloadRoot "app\LiveSub.exe")) -and -not (Test-Path (Join-Path $payloadRoot "LiveSub.exe"))) {
+  $payloadRoot = Join-Path $payloadRoot "payload"
+}
+
+function Get-AppSource([string]$root) {
+  $organized = Join-Path $root "app\LiveSub.exe"
+  if (Test-Path $organized) {
+    return (Join-Path $root "app")
+  }
+  return $root
 }
 
 function Get-Text([string]$lang, [string]$key) {
@@ -63,28 +73,37 @@ function Save-InstallSettings([string]$lang) {
 }
 
 function Install-LiveSub([string]$targetDir, [string]$lang) {
-  if (-not (Test-Path (Join-Path $payloadRoot "LiveSub.exe"))) {
+  $appSource = Get-AppSource $payloadRoot
+  if (-not (Test-Path (Join-Path $appSource "LiveSub.exe"))) {
     throw (Get-Text $lang "missing")
   }
-  New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
-  Copy-Item (Join-Path $payloadRoot "LiveSub.exe") $targetDir -Force
-  Copy-Item (Join-Path $payloadRoot "libc++.dll") $targetDir -Force
-  Copy-Item (Join-Path $payloadRoot "libunwind.dll") $targetDir -Force
+  $appDir = Join-Path $targetDir "app"
+  New-Item -ItemType Directory -Force -Path $appDir | Out-Null
+  Copy-Item (Join-Path $appSource "LiveSub.exe") $appDir -Force
+  Copy-Item (Join-Path $appSource "libc++.dll") $appDir -Force
+  Copy-Item (Join-Path $appSource "libunwind.dll") $appDir -Force
+  Copy-Item (Join-Path $appSource "Start-LiveSub.cmd") $appDir -Force
   Copy-Item (Join-Path $payloadRoot "extension") $targetDir -Recurse -Force
   Copy-Item (Join-Path $payloadRoot "helpers") $targetDir -Recurse -Force
-  Copy-Item (Join-Path $payloadRoot "Start-LiveSub.cmd") $targetDir -Force
+  if (Test-Path (Join-Path $payloadRoot "docs")) {
+    Copy-Item (Join-Path $payloadRoot "docs") $targetDir -Recurse -Force
+  }
+  if (Test-Path (Join-Path $payloadRoot "VERSION")) {
+    Copy-Item (Join-Path $payloadRoot "VERSION") $targetDir -Force
+  }
   Save-InstallSettings $lang
   $startMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
   New-Item -ItemType Directory -Force -Path $startMenu | Out-Null
   $shortcutPath = Join-Path $startMenu "LiveSub.lnk"
   $shell = New-Object -ComObject WScript.Shell
   $shortcut = $shell.CreateShortcut($shortcutPath)
-  $shortcut.TargetPath = Join-Path $targetDir "LiveSub.exe"
-  $shortcut.WorkingDirectory = $targetDir
+  $shortcut.TargetPath = Join-Path $appDir "LiveSub.exe"
+  $shortcut.WorkingDirectory = $appDir
   $shortcut.Save()
   Set-Content -Path (Join-Path $targetDir "install.json") -Encoding UTF8 -Value (@{
     installDir = $targetDir
     uiLang = $lang
+    version = "0.0.1-beta"
   } | ConvertTo-Json)
 }
 
