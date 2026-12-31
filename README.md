@@ -24,6 +24,7 @@ LiveSub 是一个本地优先的实时字幕与网页漫画翻译工具。它面
 - tag9: `extension/`：按 background、content、popup、offscreen 拆分的浏览器插件
 - tag10: `docs/ModuleLayout/LiveSub-ModuleLayout.md`：模块边界和文档索引
 - tag11: `docs/EngineeringRules/LiveSub-EngineeringRules.md`：命名、文档和提交规范
+- tag12: `docs/LocalModel/LiveSub-LocalModel.md`：可选本地大模型接口和准备说明
 
 ### tag3: 命名规范
 - tag1: 函数使用大驼峰，例如 `TranslateText`
@@ -76,6 +77,7 @@ LiveSub is a local-first tool for live video subtitles and web manga translation
 - tag9: `extension/`: browser extension split into background, content, popup, and offscreen
 - tag10: `docs/ModuleLayout/LiveSub-ModuleLayout.md`: module boundaries and doc index
 - tag11: `docs/EngineeringRules/LiveSub-EngineeringRules.md`: naming, docs, and submit rules
+- tag12: `docs/LocalModel/LiveSub-LocalModel.md`: optional local large-model API and setup notes
 
 ### tag3: Naming rules
 - tag1: Functions use PascalCase, for example `TranslateText`

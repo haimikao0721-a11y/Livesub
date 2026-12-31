@@ -33,6 +33,11 @@ int main() {
   settings.Get().openDict = false;
   settings.Save();
   Expect(settings.Load() && settings.Get().openMode && !settings.Get().openDict, "settings load");
+  settings.Get().localLlmModel = "demo-local";
+  settings.Save();
+  Expect(settings.Load() && settings.Get().localLlmModel == "demo-local", "local llm settings");
+  settings.Get().localLlmModel.clear();
+  settings.Save();
   settings.Get().openMode = false;
   settings.Get().openDict = true;
   settings.Save();
@@ -59,7 +64,7 @@ int main() {
   Expect(loadedCues.size() == 1 && loadedCues[0].translatedText == "你好", "load cue");
 
   HttpClient http;
-  ProviderHub providers(keys, http);
+  ProviderHub providers(keys, http, settings);
   TraceLog traceLog(JoinPath(dir, "logs"));
   Engine engine(settings, keys, cache, providers, traceLog);
   VideoChunkRequest request;
@@ -101,6 +106,10 @@ int main() {
   auto openPage = engine.ProcessMangaPage(openRequest);
   Expect(openPage.notice.find("demo manga text") == std::string::npos, "open mode does not use demo manga");
   settings.Get().openMode = false;
+  settings.Get().translateProvider = "local";
+  auto localCue = engine.TranslateText("hello", "en");
+  Expect(localCue.translatedText == "hello" || !localCue.translatedText.empty(), "local llm missing keeps a result");
+  settings.Get().translateProvider = "demo";
 
   cache.Close();
   if (failures == 0) {

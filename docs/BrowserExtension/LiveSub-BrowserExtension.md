@@ -15,7 +15,7 @@
 - tag2: `content/OverlayUi.js`：字幕层和页面按钮
 - tag3: `content/MangaOverlay.js`：可见漫画识别与覆盖
 - tag4: `content/ContentMain.js`：页面消息入口
-- tag5: `popup/PopupMain.js`：连接、语言、宽松模式和内置词典
+- tag5: `popup/PopupMain.js`：连接、语言、宽松模式、内置词典和可选本地大模型
 - tag6: `offscreen/OffscreenMain.js`：页内录音
 
 ### tag3: 使用顺序
@@ -24,6 +24,7 @@
 - tag3: 打开视频或漫画页后开启翻译
 - tag4: 需要时再打开宽松模式
 - tag5: 宽松模式里可以按需开关内置词典
+- tag6: 电脑带得动时，可以改用可选的本地大模型
 
 ## English
 
@@ -40,7 +41,7 @@ This document describes the LiveSub browser extension modules. Chinese comes fir
 - tag2: `content/OverlayUi.js`: subtitle layer and page button
 - tag3: `content/MangaOverlay.js`: visible manga recognition and covers
 - tag4: `content/ContentMain.js`: page message entry
-- tag5: `popup/PopupMain.js`: connection, language, open mode, and built-in dictionary
+- tag5: `popup/PopupMain.js`: connection, language, open mode, built-in dictionary, and optional local large model
 - tag6: `offscreen/OffscreenMain.js`: in-tab recording
 
 ### tag3: Usage order
@@ -49,3 +50,4 @@ This document describes the LiveSub browser extension modules. Chinese comes fir
 - tag3: Open a video or manga page, then turn translation on
 - tag4: Turn open mode on when needed
 - tag5: In open mode, the built-in dictionary can be turned on or off as needed
+- tag6: When the computer can run it, the optional local large model can be selected

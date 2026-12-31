@@ -113,12 +113,28 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const connected = await LoadRuntime();
       let openMode = false;
       let openDict = true;
+      let translateProvider = "deepseek";
+      let localLlmAvailable = false;
+      let localLlmModel = "";
       if (connected) {
         const boot = await Api("/v1/bootstrap");
         openMode = !!(boot.settings && boot.settings.openMode);
         openDict = !(boot.settings && boot.settings.openDict === false);
+        translateProvider = (boot.settings && boot.settings.translateProvider) || "deepseek";
+        localLlmAvailable = !!(boot.localLlm && boot.localLlm.available);
+        localLlmModel = (boot.localLlm && boot.localLlm.model) || "";
       }
-      sendResponse({ connected, enabled, bilingual, targetLang, openMode, openDict });
+      sendResponse({
+        connected,
+        enabled,
+        bilingual,
+        targetLang,
+        openMode,
+        openDict,
+        translateProvider,
+        localLlmAvailable,
+        localLlmModel,
+      });
       return;
     }
     if (message.type === "Toggle") {
@@ -151,6 +167,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const openDict = boot.settings && boot.settings.openDict === false;
       await Api("/v1/settings", { openDict });
       sendResponse({ openDict });
+      return;
+    }
+    if (message.type === "SetEngine") {
+      await LoadRuntime();
+      const engine = message.engine || "deepseek";
+      if (engine === "local") {
+        const boot = await Api("/v1/bootstrap");
+        if (!(boot.localLlm && boot.localLlm.available)) {
+          sendResponse({ engine: (boot.settings && boot.settings.translateProvider) || "deepseek", available: false });
+          return;
+        }
+      }
+      await Api("/v1/settings", { translateProvider: engine, mangaProvider: engine });
+      sendResponse({ engine, available: true });
       return;
     }
     if (message.type === "SetTargetLang") {

@@ -48,7 +48,7 @@ int main(int argc, char** argv) {
   }
 
   HttpClient httpClient;
-  ProviderHub providers(keys, httpClient);
+  ProviderHub providers(keys, httpClient, settings);
   TraceLog traceLog(JoinPath(dataDir, "logs"));
   Engine engine(settings, keys, cache, providers, traceLog);
   LocalServer server(settings, keys, cache, engine, providers, traceLog, token);
