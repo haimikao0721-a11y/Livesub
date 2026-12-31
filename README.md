@@ -16,7 +16,8 @@ LiveSub 是一个本地优先的实时字幕与网页漫画翻译工具。它面
 - tag1: `native/`：C++ 本机服务、TUI、缓存、服务商适配
 - tag2: `extension/`：Chrome / Edge 插件，负责采集页面音视频画面并叠加字幕
 - tag3: `demo/`：本地演示页
-- tag4: `docs/运行复查链路/LiveSub-运行复查链路.md`：运行、报错、日志、复查的设计说明
+- tag4: `CONTRIBUTING.md`：贡献规范
+- tag5: `docs/运行复查链路/LiveSub-运行复查链路.md`：运行、报错、日志、复查的设计说明
 
 ### tag3: 命名规范
 - tag1: 函数使用大驼峰，例如 `TranslateText`
@@ -41,8 +42,9 @@ powershell -File scripts/build.ps1
 
 未填写密钥时，程序会进入演示模式，方便先跑通流程。
 
-### tag6: 许可
-- tag1: 本项目使用 MITNC-1.1，详见 `LICENSE`
+### tag6: 贡献与许可
+- tag1: 欢迎按 `CONTRIBUTING.md` 参与贡献
+- tag2: 本项目使用 MITNC-1.1，详见 `LICENSE`
 
 ## English
 
@@ -60,7 +62,8 @@ LiveSub is a local-first tool for live video subtitles and web manga translation
 - tag1: `native/`: C++ local service, TUI, cache, and provider adapters
 - tag2: `extension/`: Chrome / Edge extension that captures page media and draws overlays
 - tag3: `demo/`: local demo page
-- tag4: `docs/运行复查链路/LiveSub-运行复查链路.md`: design notes for run, error, log, and review
+- tag4: `CONTRIBUTING.md`: contribution rules
+- tag5: `docs/运行复查链路/LiveSub-运行复查链路.md`: design notes for run, error, log, and review
 
 ### tag3: Naming rules
 - tag1: Functions use PascalCase, for example `TranslateText`
@@ -85,5 +88,6 @@ The output is `build/LiveSub.exe` or `build/native/LiveSub.exe`.
 
 If no API key is set, the app uses demo mode so the flow can be tried first.
 
-### tag6: License
-- tag1: This project uses MITNC-1.1. See `LICENSE`
+### tag6: Contributing and license
+- tag1: Contributions are welcome under `CONTRIBUTING.md`
+- tag2: This project uses MITNC-1.1. See `LICENSE`
