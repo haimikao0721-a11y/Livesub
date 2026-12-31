@@ -13,6 +13,7 @@ async function LoadState() {
   toggleBtn.textContent = state.enabled ? "关闭实时翻译" : "开启实时翻译";
   document.getElementById("targetLang").value = state.targetLang || "zh";
   document.getElementById("openModeBtn").textContent = state.openMode ? "关闭宽松模式" : "开启宽松模式";
+  document.getElementById("openDictBtn").textContent = state.openDict ? "关闭内置词典" : "开启内置词典";
 }
 
 document.getElementById("saveConnBtn").addEventListener("click", async () => {
@@ -34,6 +35,11 @@ document.getElementById("bilingualBtn").addEventListener("click", async () => {
 
 document.getElementById("openModeBtn").addEventListener("click", async () => {
   await chrome.runtime.sendMessage({ type: "ToggleOpenMode" });
+  await LoadState();
+});
+
+document.getElementById("openDictBtn").addEventListener("click", async () => {
+  await chrome.runtime.sendMessage({ type: "ToggleOpenDict" });
   await LoadState();
 });
 

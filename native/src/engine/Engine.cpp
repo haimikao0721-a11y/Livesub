@@ -51,7 +51,7 @@ ProviderResult Engine::RunTranslate(const TranslateRequest& request, bool& usedL
   usedLocal = false;
   const auto& settings = settings_.Get();
   if (settings.openMode) {
-    auto result = openMode_.Translate(request);
+    auto result = openMode_.Translate(request, settings.openDict);
     lastNotice_ = result.ok ? "宽松模式已开启。当前只使用机器翻译。"
                             : "宽松模式已开启，但机器翻译没有完成。已保留原文，你可以稍后重试。";
     usedLocal = true;
@@ -76,7 +76,7 @@ ProviderResult Engine::RunManga(const VisionRequest& request, bool& usedLocal) {
   usedLocal = false;
   const auto& settings = settings_.Get();
   if (settings.openMode) {
-    auto result = openMode_.ReadManga(request);
+    auto result = openMode_.ReadManga(request, settings.openDict);
     lastNotice_ = result.ok ? "宽松模式已开启。本页只使用 OCR 和机器翻译。"
                             : (result.error.empty() ? "宽松模式没有完成本页处理。你可以先安装 OCR 和机器翻译依赖。"
                                                     : result.error);
