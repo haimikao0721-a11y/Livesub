@@ -33,6 +33,7 @@ json SettingsStore::ToPublicJson() const {
       {"listenPort", settings_.listenPort},
       {"sourceLang", settings_.sourceLang},
       {"targetLang", settings_.targetLang},
+      {"uiLang", settings_.uiLang},
       {"asrProvider", settings_.asrProvider},
       {"translateProvider", settings_.translateProvider},
       {"mangaProvider", settings_.mangaProvider},
@@ -62,6 +63,7 @@ void SettingsStore::ApplyPublicJson(const json& body) {
   settings_.listenPort = body.value("listenPort", settings_.listenPort);
   settings_.sourceLang = body.value("sourceLang", settings_.sourceLang);
   settings_.targetLang = body.value("targetLang", settings_.targetLang);
+  settings_.uiLang = body.value("uiLang", settings_.uiLang);
   settings_.asrProvider = body.value("asrProvider", settings_.asrProvider);
   settings_.translateProvider = body.value("translateProvider", settings_.translateProvider);
   settings_.mangaProvider = body.value("mangaProvider", settings_.mangaProvider);

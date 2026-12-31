@@ -37,9 +37,10 @@ LiveSub 是一个本地优先的实时字幕与网页漫画翻译工具。它面
 
 ```powershell
 powershell -File scripts/build.ps1
+powershell -File scripts/build-installer.ps1
 ```
 
-生成的程序是 `build/LiveSub.exe` 或 `build/native/LiveSub.exe`。
+生成的程序是 `build/LiveSub.exe` 或 `build/native/LiveSub.exe`。安装包是 `dist/LiveSub-Setup.exe`。
 
 ### tag5: 使用
 - tag1: 启动 `LiveSub.exe`，在 TUI 里选择是否开启缓存，并填写 API 密钥
@@ -90,9 +91,10 @@ CMake and a C++ compiler are required. On Windows, LLVM-MinGW can be used.
 
 ```powershell
 powershell -File scripts/build.ps1
+powershell -File scripts/build-installer.ps1
 ```
 
-The output is `build/LiveSub.exe` or `build/native/LiveSub.exe`.
+The output is `build/LiveSub.exe` or `build/native/LiveSub.exe`. The installer is `dist/LiveSub-Setup.exe`.
 
 ### tag5: Usage
 - tag1: Start `LiveSub.exe`, choose whether to enable cache in the TUI, and fill in API keys

@@ -32,7 +32,11 @@ int main() {
   settings.Get().openMode = true;
   settings.Get().openDict = false;
   settings.Save();
-  Expect(settings.Load() && settings.Get().openMode && !settings.Get().openDict, "settings load");
+  settings.Get().uiLang = "en";
+  settings.Save();
+  Expect(settings.Load() && settings.Get().openMode && !settings.Get().openDict && settings.Get().uiLang == "en", "settings load");
+  settings.Get().uiLang = "zh";
+  settings.Save();
   settings.Get().localLlmModel = "demo-local";
   settings.Save();
   Expect(settings.Load() && settings.Get().localLlmModel == "demo-local", "local llm settings");
