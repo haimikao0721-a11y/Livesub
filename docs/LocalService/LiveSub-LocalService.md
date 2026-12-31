@@ -16,7 +16,8 @@
 - tag3: `/v1/video/chunk`：处理视频字幕
 - tag4: `/v1/manga/page`：处理漫画页
 - tag5: `/v1/translate`：翻译一句文本
-- tag6: `/v1/review`：按运行编号复查
+- tag6: `/v1/translate/batch`：翻译一组网页文字
+- tag7: `/v1/review`：按运行编号复查
 
 ### tag3: 调用关系
 - tag1: 服务层接收请求
@@ -40,7 +41,8 @@ This document describes the LiveSub local middle layer. Chinese comes first, the
 - tag3: `/v1/video/chunk`: process video subtitles
 - tag4: `/v1/manga/page`: process a manga page
 - tag5: `/v1/translate`: translate one sentence
-- tag6: `/v1/review`: review by run id
+- tag6: `/v1/translate/batch`: translate a group of page texts
+- tag7: `/v1/review`: review by run id
 
 ### tag3: Call flow
 - tag1: The server module receives the request

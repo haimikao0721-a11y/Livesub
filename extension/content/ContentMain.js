@@ -18,6 +18,13 @@ chrome.runtime.onMessage.addListener((message) => {
   if (message.type === "ClearOverlay") {
     subtitleLayer.textContent = "";
     ClearMangaCovers();
+    RestorePageText();
+  }
+  if (message.type === "ReplacePageText") {
+    ReplacePageText();
+  }
+  if (message.type === "RestorePageText") {
+    RestorePageText();
   }
 });
 

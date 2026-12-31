@@ -59,4 +59,12 @@ document.getElementById("engineSelect").addEventListener("change", async (event)
   await LoadState();
 });
 
+document.getElementById("replacePageBtn").addEventListener("click", async () => {
+  await chrome.runtime.sendMessage({ type: "ReplacePageText" });
+});
+
+document.getElementById("restorePageBtn").addEventListener("click", async () => {
+  await chrome.runtime.sendMessage({ type: "RestorePageText" });
+});
+
 LoadState();

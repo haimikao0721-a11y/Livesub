@@ -47,6 +47,7 @@ class Engine {
   VideoChunkResponse ProcessVideoChunk(const VideoChunkRequest& request);
   MangaPageResult ProcessMangaPage(const MangaRequest& request);
   SubtitleCue TranslateText(const std::string& text, const std::string& sourceLang);
+  std::vector<SubtitleCue> TranslateBatch(const std::vector<std::string>& texts, const std::string& sourceLang);
   std::string LastNotice() const;
 
  private:
