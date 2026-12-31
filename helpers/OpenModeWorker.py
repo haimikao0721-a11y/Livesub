@@ -403,12 +403,28 @@ def RunTranslate(payload):
     return {"ok": bool(translated), "text": translated or text}
 
 
+def RunTranslateBatch(payload):
+    texts = payload.get("texts") or []
+    sourceLang = payload.get("sourceLang", "auto")
+    targetLang = payload.get("targetLang", "zh")
+    useDict = bool(payload.get("useDict", True))
+    translated = []
+    for text in texts:
+        try:
+            translated.append(TranslateText(text, sourceLang, targetLang, useDict) or text)
+        except Exception:
+            translated.append(text)
+    return {"ok": True, "texts": translated}
+
+
 def HandlePayload(payload):
     action = payload.get("action", "")
     if action == "manga":
         return RunManga(payload)
     if action == "translate":
         return RunTranslate(payload)
+    if action == "translateBatch":
+        return RunTranslateBatch(payload)
     if action == "ping":
         return {"ok": True, "ready": True}
     return {"ok": False, "error": "未知的宽松模式动作。"}

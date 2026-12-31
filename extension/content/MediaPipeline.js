@@ -4,6 +4,8 @@ let captionCues = [];
 let captionReady = false;
 let activeMedia = null;
 let lastMediaKey = "";
+let mediaWatchObserver = null;
+let mediaWatchTimer = 0;
 
 function FindPageMedia() {
   const nodes = Array.from(document.querySelectorAll("video, audio"));
@@ -158,19 +160,57 @@ async function SyncMediaSubtitle() {
   }
 }
 
+function StopMediaClock() {
+  clearInterval(mediaClockTimer);
+  mediaClockTimer = 0;
+}
+
+function WatchPageMedia() {
+  if (mediaWatchObserver || !document.documentElement) {
+    return;
+  }
+  mediaWatchObserver = new MutationObserver((records) => {
+    if (!mediaPipelineEnabled) {
+      return;
+    }
+    const found = records.some((record) =>
+      Array.from(record.addedNodes).some((node) => {
+        if (!node || node.nodeType !== 1) {
+          return false;
+        }
+        return node.tagName === "VIDEO" || node.tagName === "AUDIO" || (node.querySelector && node.querySelector("video, audio"));
+      })
+    );
+    if (!found) {
+      return;
+    }
+    clearTimeout(mediaWatchTimer);
+    mediaWatchTimer = setTimeout(() => {
+      if (FindPageMedia()) {
+        chrome.runtime.sendMessage({ type: "MediaAppeared" });
+        StartMediaPipeline();
+      }
+    }, 300);
+  });
+  mediaWatchObserver.observe(document.documentElement, { childList: true, subtree: true });
+}
+
 async function StartMediaPipeline() {
   mediaPipelineEnabled = true;
+  WatchPageMedia();
   activeMedia = FindPageMedia();
   captionReady = false;
   captionCues = [];
-  if (activeMedia) {
-    await TranslateCaptionTrack(activeMedia);
-    RequestAudioPrefetch(activeMedia);
+  if (!activeMedia) {
+    StopMediaClock();
+    return;
   }
-  clearInterval(mediaClockTimer);
+  await TranslateCaptionTrack(activeMedia);
+  RequestAudioPrefetch(activeMedia);
+  StopMediaClock();
   mediaClockTimer = setInterval(() => {
     SyncMediaSubtitle();
-  }, 250);
+  }, 500);
   SyncMediaSubtitle();
 }
 
@@ -178,8 +218,12 @@ function StopMediaPipeline() {
   mediaPipelineEnabled = false;
   captionReady = false;
   captionCues = [];
-  clearInterval(mediaClockTimer);
-  mediaClockTimer = 0;
+  StopMediaClock();
+  clearTimeout(mediaWatchTimer);
+  if (mediaWatchObserver) {
+    mediaWatchObserver.disconnect();
+    mediaWatchObserver = null;
+  }
 }
 
 function HasCaptionTrack() {
