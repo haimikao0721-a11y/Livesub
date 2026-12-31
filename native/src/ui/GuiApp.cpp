@@ -666,10 +666,12 @@ int GuiApp::Run() {
   auto* input = new QPlainTextEdit();
   input->setPlaceholderText("输入要翻译的句子");
   input->setMinimumHeight(140);
+  ApplyRulerScrollBars(input);
   auto* result = new QPlainTextEdit();
   result->setReadOnly(true);
   result->setPlaceholderText("译文会显示在这里");
   result->setMinimumHeight(140);
+  ApplyRulerScrollBars(result);
   auto* translateButton = new QPushButton("翻译");
   translateLayout->addWidget(input);
   translateLayout->addWidget(translateButton, 0, Qt::AlignLeft);
@@ -742,9 +744,11 @@ int GuiApp::Run() {
   helpLayout->addWidget(MakeCard("折叠菜单栏", "按 Ctrl+B，或点击左上角按钮，可以收起或展开侧栏。", nullptr));
   auto* reviewList = new QListWidget();
   reviewList->setMinimumHeight(120);
+  ApplyRulerScrollBars(reviewList);
   auto* reviewDetail = new QPlainTextEdit();
   reviewDetail->setReadOnly(true);
   reviewDetail->setMinimumHeight(140);
+  ApplyRulerScrollBars(reviewDetail);
   auto recent = traceLog_.RecentTraceIds(20);
   for (const auto& id : recent) {
     reviewList->addItem(U8(id));

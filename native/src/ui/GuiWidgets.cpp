@@ -48,6 +48,11 @@ QString GuiStyleSheet() {
       "QCheckBox { spacing: 8px; }"
       "QScrollArea { border: none; background: transparent; }"
       "QScrollArea > QWidget > QWidget { background: transparent; }"
+      "QScrollBar:vertical { width: 28px; background: transparent; margin: 0; }"
+      "QScrollBar:horizontal { height: 28px; background: transparent; margin: 0; }"
+      "QScrollBar::handle:vertical, QScrollBar::handle:horizontal { background: transparent; border: none; }"
+      "QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; border: none; background: transparent; }"
+      "QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }"
       "QFrame#divider { background: #e5e7eb; max-height: 1px; }");
 }
 
@@ -82,10 +87,19 @@ QWidget* MakePage() {
   return page;
 }
 
+void ApplyRulerScrollBars(QAbstractScrollArea* area) {
+  if (!area) {
+    return;
+  }
+  area->setVerticalScrollBar(new RulerScrollBar(Qt::Vertical, area));
+  area->setHorizontalScrollBar(new RulerScrollBar(Qt::Horizontal, area));
+}
+
 QScrollArea* MakeScroll(QWidget* page) {
   auto* scroll = new QScrollArea();
   scroll->setWidgetResizable(true);
   scroll->setFrameShape(QFrame::NoFrame);
+  ApplyRulerScrollBars(scroll);
   scroll->setWidget(page);
   return scroll;
 }
@@ -255,4 +269,116 @@ void RulerPicker::mousePressEvent(QMouseEvent* event) {
 void RulerPicker::wheelEvent(QWheelEvent* event) {
   int delta = event->angleDelta().y() > 0 ? -1 : 1;
   SetIndex(index_ + delta, true);
+}
+
+RulerScrollBar::RulerScrollBar(Qt::Orientation orientation, QWidget* parent)
+    : QScrollBar(orientation, parent) {
+  setCursor(Qt::PointingHandCursor);
+  setFocusPolicy(Qt::StrongFocus);
+  if (orientation == Qt::Vertical) {
+    setFixedWidth(28);
+  } else {
+    setFixedHeight(28);
+  }
+}
+
+QSize RulerScrollBar::sizeHint() const {
+  if (orientation() == Qt::Vertical) {
+    return QSize(28, 120);
+  }
+  return QSize(120, 28);
+}
+
+int RulerScrollBar::TrackStart() const {
+  return 10;
+}
+
+int RulerScrollBar::TrackEnd() const {
+  int length = orientation() == Qt::Vertical ? height() : width();
+  return std::max(TrackStart() + 1, length - 10);
+}
+
+void RulerScrollBar::SetValueFromPos(int pos) {
+  int start = TrackStart();
+  int end = TrackEnd();
+  int span = std::max(1, end - start);
+  int clamped = std::min(std::max(pos, start), end);
+  int range = maximum() - minimum();
+  int next = minimum();
+  if (range > 0) {
+    next = minimum() + (clamped - start) * range / span;
+  }
+  setValue(next);
+}
+
+void RulerScrollBar::paintEvent(QPaintEvent*) {
+  QPainter painter(this);
+  painter.setRenderHint(QPainter::Antialiasing);
+  painter.fillRect(rect(), QColor("#f4f6f8"));
+
+  bool vertical = orientation() == Qt::Vertical;
+  int start = TrackStart();
+  int end = TrackEnd();
+  int span = std::max(1, end - start);
+  int range = std::max(0, maximum() - minimum());
+  double ratio = range == 0 ? 0.0 : double(value() - minimum()) / double(range);
+  int marker = start + static_cast<int>(ratio * span);
+
+  int tickCount = std::max(8, span / 12);
+  for (int index = 0; index <= tickCount; ++index) {
+    int pos = start + index * span / tickCount;
+    bool major = index % 4 == 0;
+    int tick = major ? 12 : 7;
+    painter.setPen(QPen(QColor("#98a2b3"), major ? 1.6 : 1.1));
+    if (vertical) {
+      painter.drawLine(width() - 8 - tick, pos, width() - 8, pos);
+    } else {
+      painter.drawLine(pos, height() - 8 - tick, pos, height() - 8);
+    }
+  }
+
+  if (vertical) {
+    painter.setPen(QPen(QColor("#d0d7de"), 1.4));
+    painter.drawLine(width() - 8, start, width() - 8, end);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(QColor("#dbeafe"));
+    painter.drawRoundedRect(QRectF(3, marker - 11, width() - 6, 22), 8, 8);
+    painter.setPen(QPen(QColor("#2563eb"), 2.2));
+    painter.drawLine(4, marker, width() - 6, marker);
+  } else {
+    painter.setPen(QPen(QColor("#d0d7de"), 1.4));
+    painter.drawLine(start, height() - 8, end, height() - 8);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(QColor("#dbeafe"));
+    painter.drawRoundedRect(QRectF(marker - 11, 3, 22, height() - 6), 8, 8);
+    painter.setPen(QPen(QColor("#2563eb"), 2.2));
+    painter.drawLine(marker, 4, marker, height() - 6);
+  }
+}
+
+void RulerScrollBar::mousePressEvent(QMouseEvent* event) {
+  dragging_ = true;
+  SetValueFromPos(orientation() == Qt::Vertical ? event->pos().y() : event->pos().x());
+}
+
+void RulerScrollBar::mouseMoveEvent(QMouseEvent* event) {
+  if (!dragging_) {
+    return;
+  }
+  SetValueFromPos(orientation() == Qt::Vertical ? event->pos().y() : event->pos().x());
+}
+
+void RulerScrollBar::mouseReleaseEvent(QMouseEvent* event) {
+  dragging_ = false;
+  SetValueFromPos(orientation() == Qt::Vertical ? event->pos().y() : event->pos().x());
+}
+
+void RulerScrollBar::wheelEvent(QWheelEvent* event) {
+  int steps = event->angleDelta().y() / 120;
+  if (steps == 0) {
+    steps = event->angleDelta().y() > 0 ? 1 : -1;
+  }
+  int tick = std::max(1, singleStep());
+  setValue(value() - steps * tick * 3);
+  event->accept();
 }
