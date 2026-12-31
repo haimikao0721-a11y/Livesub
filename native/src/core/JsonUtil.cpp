@@ -66,6 +66,7 @@ std::string MakeMediaKey(const std::string& urlOrPath) {
 std::string DetectLangHint(const std::string& text) {
   int cjk = 0;
   int kana = 0;
+  int hangul = 0;
   int latin = 0;
   for (unsigned char ch : text) {
     if (ch < 0x80) {
@@ -86,6 +87,8 @@ std::string DetectLangHint(const std::string& text) {
                           (static_cast<unsigned char>(text[i + 2]) & 0x3F);
       if (code >= 0x3040 && code <= 0x30FF) {
         kana += 1;
+      } else if ((code >= 0xAC00 && code <= 0xD7AF) || (code >= 0x1100 && code <= 0x11FF)) {
+        hangul += 1;
       } else if (code >= 0x4E00 && code <= 0x9FFF) {
         cjk += 1;
       }
@@ -96,6 +99,9 @@ std::string DetectLangHint(const std::string& text) {
   }
   if (kana > 0) {
     return "ja";
+  }
+  if (hangul > 0) {
+    return "ko";
   }
   if (cjk > latin) {
     return "zh";

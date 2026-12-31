@@ -7,7 +7,7 @@ LiveSub 是一个本地优先的实时字幕与网页漫画翻译工具。它面
 ### tag1: 能做什么
 - tag1: 看视频时，在画面底部叠加透明字幕
 - tag2: 看漫画时，把译文盖回原画面
-- tag3: 目标语言支持中文、英语、日语
+- tag3: 目标语言和界面语言支持中文、英语、日语、韩语、西班牙语、法语、德语，并可插入其他语言包
 - tag4: 默认识别和翻译走 API，本地引擎可选
 - tag5: 密钥只保存在本机中间层，插件和网页拿不到密钥
 - tag6: 可用 SQLite 按网址和时间锚点缓存，重看时节省 token
@@ -27,6 +27,7 @@ LiveSub 是一个本地优先的实时字幕与网页漫画翻译工具。它面
 - tag12: `docs/LocalModel/LiveSub-LocalModel.md`：可选本地大模型接口和准备说明
 - tag13: `docs/Installer/LiveSub-Installer.md`：轻量安装包
 - tag14: `docs/Release/LiveSub-Release.md`：beta 0.0.1 发布说明
+- tag15: `docs/LanguagePacks/LiveSub-LanguagePacks.md`：语言包和可插入语言
 
 ### tag3: 命名规范
 - tag1: 函数使用大驼峰，例如 `TranslateText`
@@ -63,7 +64,7 @@ LiveSub is a local-first tool for live video subtitles and web manga translation
 ### tag1: What it does
 - tag1: Overlay transparent subtitles at the bottom of a video
 - tag2: Cover manga text with the translation
-- tag3: Target languages include Chinese, English, and Japanese
+- tag3: Target and interface languages include Chinese, English, Japanese, Korean, Spanish, French, and German, and extra language packs can be inserted
 - tag4: Recognition and translation use APIs by default, with optional local engines
 - tag5: API keys stay in the local middle layer and are not exposed to the extension or web pages
 - tag6: SQLite can cache by URL and time anchor to save tokens on rewatch
@@ -83,6 +84,7 @@ LiveSub is a local-first tool for live video subtitles and web manga translation
 - tag12: `docs/LocalModel/LiveSub-LocalModel.md`: optional local large-model API and setup notes
 - tag13: `docs/Installer/LiveSub-Installer.md`: lightweight installer
 - tag14: `docs/Release/LiveSub-Release.md`: beta 0.0.1 release notes
+- tag15: `docs/LanguagePacks/LiveSub-LanguagePacks.md`: language packs and insertable languages
 
 ### tag3: Naming rules
 - tag1: Functions use PascalCase, for example `TranslateText`

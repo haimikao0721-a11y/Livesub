@@ -1,8 +1,13 @@
 #include "Engine.h"
 
 #include "JsonUtil.h"
+#include "LanguageStore.h"
 
 #include <chrono>
+
+static std::string UiText(const char* key) {
+  return SharedLanguages().Text(key);
+}
 
 static int ElapsedMs(const std::chrono::steady_clock::time_point& started) {
   return static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -26,7 +31,7 @@ ProviderResult Engine::RunAsr(const AsrRequest& request, bool& usedLocal) {
       provider = "deepseek";
     } else {
       provider = "demo";
-      lastNotice_ = "还没有配置识别密钥。当前先用演示模式继续，你可以稍后在设置里填写密钥。";
+      lastNotice_ = UiText("noticeAsrKeyMissing");
     }
   }
   if (provider == "gemini" && !keys_.HasKey("gemini") && !keys_.HasKey("deepseek")) {
@@ -37,17 +42,17 @@ ProviderResult Engine::RunAsr(const AsrRequest& request, bool& usedLocal) {
     auto local = providers_.Transcribe("local", request);
     if (local.ok) {
       usedLocal = true;
-      lastNotice_ = "识别服务暂时不可用。已改用本地引擎继续。";
+      lastNotice_ = UiText("noticeAsrFallbackLocal");
       return local;
     }
     if (provider == "demo" || !keys_.HasKey(provider)) {
       auto demo = providers_.Transcribe("demo", request);
-      lastNotice_ = "识别服务暂时不可用，本地引擎也不可用。当前先用演示模式继续，你可以稍后重试。";
+      lastNotice_ = UiText("noticeAsrFallbackDemo");
       return demo;
     }
     lastNotice_ = result.error.empty()
-                      ? "语音识别没有完成。当前没有生成字幕，你可以继续播放，或检查音频格式后再试。"
-                      : ("语音识别没有完成。当前没有生成字幕，你可以继续播放，或检查音频格式后再试。原因：" + result.error);
+                      ? UiText("noticeAsrFailed")
+                      : (UiText("noticeAsrFailedReason") + result.error);
     return result;
   }
   return result;
@@ -58,21 +63,21 @@ ProviderResult Engine::RunTranslate(const TranslateRequest& request, bool& usedL
   const auto& settings = settings_.Get();
   if (settings.openMode) {
     auto result = openMode_.Translate(request, settings.openDict);
-    lastNotice_ = result.ok ? "宽松模式已开启。当前只使用机器翻译。"
-                            : "宽松模式已开启，但机器翻译没有完成。已保留原文，你可以稍后重试。";
+    lastNotice_ = result.ok ? UiText("noticeOpenTranslateOk")
+                            : UiText("noticeOpenTranslateFail");
     usedLocal = true;
     return result;
   }
   std::string provider = settings.translateProvider;
   if (provider != "demo" && provider != "local" && provider != "custom" && !keys_.HasKey(provider)) {
     provider = "demo";
-    lastNotice_ = "还没有配置翻译密钥。当前先用演示模式继续，你可以稍后在设置里填写密钥。";
+    lastNotice_ = UiText("noticeTranslateKeyMissing");
   }
   auto result = providers_.Translate(provider, request);
   if (!result.ok && settings.localFallback) {
     auto local = providers_.Translate("local", request);
     usedLocal = true;
-    lastNotice_ = "翻译服务暂时不可用。已保留原文，你可以稍后重试，或改用本地引擎。";
+    lastNotice_ = UiText("noticeTranslateUnavailable");
     return local;
   }
   return result;
@@ -83,8 +88,8 @@ ProviderResult Engine::RunManga(const VisionRequest& request, bool& usedLocal) {
   const auto& settings = settings_.Get();
   if (settings.openMode) {
     auto result = openMode_.ReadManga(request, settings.openDict);
-    lastNotice_ = result.ok ? "宽松模式已开启。本页只使用 OCR 和机器翻译。"
-                            : (result.error.empty() ? "宽松模式没有完成本页处理。你可以先安装 OCR 和机器翻译依赖。"
+    lastNotice_ = result.ok ? UiText("noticeOpenMangaOk")
+                            : (result.error.empty() ? UiText("noticeOpenMangaFail")
                                                     : result.error);
     usedLocal = true;
     return result;
@@ -92,13 +97,13 @@ ProviderResult Engine::RunManga(const VisionRequest& request, bool& usedLocal) {
   std::string provider = settings.mangaProvider;
   if (provider != "demo" && provider != "local" && provider != "custom" && !keys_.HasKey(provider)) {
     provider = "demo";
-    lastNotice_ = "还没有配置漫画识别密钥。当前先用演示模式继续，你可以稍后在设置里填写密钥。";
+    lastNotice_ = UiText("noticeMangaKeyMissing");
   }
   auto result = providers_.ReadManga(provider, request);
   if (!result.ok && settings.localFallback) {
     auto local = providers_.ReadManga("local", request);
     usedLocal = local.ok;
-    lastNotice_ = "漫画识别服务暂时不可用。已改用本地备用方式继续。";
+    lastNotice_ = UiText("noticeMangaFallback");
     return local;
   }
   return result;
@@ -110,7 +115,7 @@ VideoChunkResponse Engine::ProcessVideoChunk(const VideoChunkRequest& request) {
   lastNotice_.clear();
   auto started = std::chrono::steady_clock::now();
   response.traceId = traceLog_.NewTraceId();
-  traceLog_.Write("info", response.traceId, "run", "start", 0, "开始处理视频字幕请求。");
+  traceLog_.Write("info", response.traceId, "run", "start", 0, UiText("noticeVideoStart"));
   const auto& settings = settings_.Get();
   std::string mediaKey = request.mediaKey.empty() ? MakeMediaKey(request.mediaUrl) : request.mediaKey;
   if (settings.openMode) {
@@ -123,7 +128,7 @@ VideoChunkResponse Engine::ProcessVideoChunk(const VideoChunkRequest& request) {
       response.ok = true;
       response.cacheHit = true;
       response.cues = cached;
-      response.notice = "已使用上次保存的字幕，这次没有重新识别。";
+      response.notice = UiText("noticeCacheHit");
       traceLog_.Write("info", response.traceId, "cache", "hit", ElapsedMs(started), response.notice);
       return response;
     }
@@ -145,7 +150,7 @@ VideoChunkResponse Engine::ProcessVideoChunk(const VideoChunkRequest& request) {
       }
       response.ok = true;
       response.cacheHit = true;
-      response.notice = "已复用上次识别结果，并按当前目标语言重新翻译。";
+      response.notice = UiText("noticeCacheReuse");
       traceLog_.Write("info", response.traceId, "cache", "reuse-source", ElapsedMs(started), response.notice);
       return response;
     }
@@ -288,7 +293,7 @@ VideoChunkResponse Engine::TranslateCaptions(
     response.usedLocalFallback = response.usedLocalFallback || usedLocal;
   }
   response.ok = !response.cues.empty();
-  response.notice = response.ok ? "视频字幕轨已翻译。" : "当前视频没有可翻译的字幕轨。";
+  response.notice = response.ok ? UiText("noticeCaptionOk") : UiText("noticeCaptionEmpty");
   traceLog_.Write(response.ok ? "info" : "warn", response.traceId, "caption", response.ok ? "ok" : "empty", ElapsedMs(started), response.notice);
   return response;
 }
@@ -304,7 +309,7 @@ VideoChunkResponse Engine::LoadTimedCues(const std::string& mediaKey, int64_t st
   response.cues = cache_.LoadVideoCues(cacheKey, settings.targetLang, startMs, endMs);
   response.ok = !response.cues.empty();
   response.cacheHit = response.ok;
-  response.notice = response.ok ? "已读取该时间点的字幕。" : "该时间点还没有字幕。";
+  response.notice = response.ok ? UiText("noticeTimedOk") : UiText("noticeTimedEmpty");
   return response;
 }
 
@@ -351,7 +356,7 @@ SubtitleCue Engine::TranslateText(const std::string& text, const std::string& so
   std::lock_guard<std::mutex> lock(mutex_);
   lastNotice_.clear();
   std::string traceId = traceLog_.NewTraceId();
-  traceLog_.Write("info", traceId, "run", "start", 0, "开始处理文本翻译请求。");
+  traceLog_.Write("info", traceId, "run", "start", 0, UiText("noticeTranslateStart"));
   const auto& settings = settings_.Get();
   bool usedLocal = false;
   TranslateRequest request{text, sourceLang, settings.targetLang};
@@ -367,7 +372,7 @@ SubtitleCue Engine::TranslateText(const std::string& text, const std::string& so
       "translate",
       translated.ok ? "ok" : "failed",
       0,
-      translated.ok ? (lastNotice_.empty() ? "文本翻译已完成。" : lastNotice_)
-                    : "翻译服务暂时不可用。已保留原文，你可以稍后重试，或改用本地引擎。");
+      translated.ok ? (lastNotice_.empty() ? UiText("noticeTranslateDone") : lastNotice_)
+                    : UiText("noticeTranslateUnavailable"));
   return cue;
 }

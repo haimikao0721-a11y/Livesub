@@ -58,6 +58,10 @@ if (Test-Path (Join-Path $buildDir "providers")) {
 }
 Set-Content -Path (Join-Path $payloadDir "app\Start-LiveSub.cmd") -Encoding ASCII -Value "@echo off`r`nstart `"`" `"%~dp0LiveSub.exe`"`r`n"
 Copy-Item (Join-Path $root "extension") $payloadDir -Recurse -Force
+Copy-Item (Join-Path $root "locales") $payloadDir -Recurse -Force
+if (Test-Path (Join-Path $buildDir "locales")) {
+  Copy-Item (Join-Path $buildDir "locales") (Join-Path $payloadDir "app") -Recurse -Force
+}
 Copy-Item (Join-Path $root "helpers\OpenModeWorker.py") (Join-Path $payloadDir "helpers") -Force
 Copy-Item (Join-Path $root "helpers\OpenModePipeline.py") (Join-Path $payloadDir "helpers") -Force
 Copy-Item (Join-Path $root "helpers\OpenModeDict.json") (Join-Path $payloadDir "helpers") -Force

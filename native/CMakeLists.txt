@@ -29,6 +29,7 @@ set(LIVESUB_CORE_SOURCES
   src/core/CacheStore.cpp
   src/core/HttpClient.cpp
   src/core/JsonUtil.cpp
+  src/core/LanguageStore.cpp
 )
 
 set(LIVESUB_PROVIDER_SOURCES
@@ -72,12 +73,18 @@ if(WIN32)
             $<TARGET_FILE_DIR:LiveSub>/LiveSub.ico
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_CURRENT_SOURCE_DIR}/resources/providers
-            $<TARGET_FILE_DIR:LiveSub>/providers)
+            $<TARGET_FILE_DIR:LiveSub>/providers
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_SOURCE_DIR}/locales
+            $<TARGET_FILE_DIR:LiveSub>/locales)
   add_custom_target(LiveSubProviderResources ALL
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_CURRENT_SOURCE_DIR}/resources/providers
             $<TARGET_FILE_DIR:LiveSub>/providers
-    COMMENT "Copy provider icons")
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_SOURCE_DIR}/locales
+            $<TARGET_FILE_DIR:LiveSub>/locales
+    COMMENT "Copy provider icons and language packs")
   add_dependencies(LiveSubProviderResources LiveSub)
 endif()
 

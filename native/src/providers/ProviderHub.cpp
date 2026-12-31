@@ -1,6 +1,7 @@
 #include "Providers.h"
 
 #include "AppPaths.h"
+#include "LanguageStore.h"
 #include "ProviderInternal.h"
 #include "SettingsStore.h"
 
@@ -91,7 +92,7 @@ ProviderResult ProviderHub::Translate(const std::string& providerId, const Trans
     return OpenAiCompatTranslate(httpClient_, url, key, SelectedModel(providerId), request);
   }
   ProviderResult result;
-  result.error = "未知翻译服务";
+  result.error = SharedLanguages().Text("unknownTranslate");
   return result;
 }
 
