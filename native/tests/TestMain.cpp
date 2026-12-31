@@ -29,8 +29,11 @@ int main() {
   settings.Get().translateProvider = "demo";
   settings.Get().asrProvider = "demo";
   settings.Get().mangaProvider = "demo";
+  settings.Get().openMode = true;
   settings.Save();
-  Expect(settings.Load(), "settings load");
+  Expect(settings.Load() && settings.Get().openMode, "settings load");
+  settings.Get().openMode = false;
+  settings.Save();
 
   KeyStore keys(JoinPath(dir, "keys.bin"));
   keys.SetKey("deepseek", "test-key");
@@ -87,6 +90,15 @@ int main() {
   Expect(cache.SaveMangaPage("demo://manga", page), "save manga");
   MangaPageResult loadedPage;
   Expect(cache.LoadMangaPage("demo://manga", "p1", "zh", loadedPage), "load manga");
+
+  settings.Get().openMode = true;
+  MangaRequest openRequest;
+  openRequest.mediaKey = "demo://open-manga";
+  openRequest.pageKey = "open-p1";
+  openRequest.mimeType = "image/png";
+  auto openPage = engine.ProcessMangaPage(openRequest);
+  Expect(openPage.notice.find("demo manga text") == std::string::npos, "open mode does not use demo manga");
+  settings.Get().openMode = false;
 
   cache.Close();
   if (failures == 0) {

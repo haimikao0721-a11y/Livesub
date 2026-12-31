@@ -21,6 +21,7 @@ struct AppSettings {
   std::string translateProvider = "deepseek";
   std::string mangaProvider = "deepseek";
   bool localFallback = true;
+  bool openMode = false;
   std::string timingMode = "fast";
   std::string subtitleMode = "translation";
   int cacheEnabled = -1;

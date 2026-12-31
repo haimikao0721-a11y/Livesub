@@ -30,6 +30,7 @@ void TuiApp::PrintMenu() const {
             << " | 翻译: " << settings.translateProvider
             << " | 漫画: " << settings.mangaProvider
             << " | 缓存: " << (settings.cacheEnabled == 1 ? "开" : settings.cacheEnabled == 0 ? "关" : "未选择")
+            << " | 宽松模式: " << (settings.openMode ? "开" : "关")
             << "\n";
   std::cout << "1) 修改语言和引擎\n";
   std::cout << "2) 填写 API 密钥\n";
@@ -38,6 +39,7 @@ void TuiApp::PrintMenu() const {
   std::cout << "5) 演示翻译一句\n";
   std::cout << "6) 字幕样式\n";
   std::cout << "7) 按运行编号复查\n";
+  std::cout << "8) 切换宽松模式\n";
   std::cout << "0) 退出\n";
   std::cout << "请选择: ";
 }
@@ -173,6 +175,15 @@ int TuiApp::Run() {
     else if (choice == "4") ManageCache();
     else if (choice == "5") RunDemoTranslate();
     else if (choice == "7") ReviewTrace();
+    else if (choice == "8") {
+      settings_.Get().openMode = !settings_.Get().openMode;
+      settings_.Save();
+      if (settings_.Get().openMode) {
+        std::cout << "宽松模式已开启。之后漫画和翻译只使用 OCR 与机器翻译。\n";
+      } else {
+        std::cout << "宽松模式已关闭。之后恢复原来的看图和大模型翻译。\n";
+      }
+    }
     else if (choice == "6") {
       auto& overlay = settings_.Get().overlay;
       std::cout << "字号 [" << overlay.fontSize << "]: ";

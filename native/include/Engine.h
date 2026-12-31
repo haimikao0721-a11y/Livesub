@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CacheStore.h"
+#include "OpenModePipeline.h"
 #include "Providers.h"
 #include "SettingsStore.h"
 #include "TraceLog.h"
@@ -54,6 +55,7 @@ class Engine {
   CacheStore& cache_;
   ProviderHub& providers_;
   TraceLog& traceLog_;
+  OpenModePipeline openMode_;
   mutable std::mutex mutex_;
   std::string lastNotice_;
 
