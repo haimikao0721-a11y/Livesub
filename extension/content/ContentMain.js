@@ -35,3 +35,11 @@ window.addEventListener("scroll", () => {
 });
 
 EnsureUi();
+chrome.runtime.sendMessage({ type: "GetState" }, (state) => {
+  if (!state || !state.enabled) {
+    return;
+  }
+  enabled = true;
+  bilingual = !!state.bilingual;
+  toggleBtn.textContent = "LiveSub 开";
+});

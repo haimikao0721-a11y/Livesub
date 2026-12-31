@@ -4,9 +4,18 @@ let enabled = false;
 let bilingual = false;
 let targetLang = "zh";
 let runtimeInfo = { port: DEFAULT_PORT, token: "" };
+let captureTabId = 0;
 let mediaStream = null;
 let recorder = null;
 let chunkStart = 0;
+
+async function LoadSession() {
+  const stored = await chrome.storage.local.get(["livesubEnabled", "livesubCaptureTabId", "bilingual", "targetLang"]);
+  enabled = !!stored.livesubEnabled;
+  captureTabId = stored.livesubCaptureTabId || 0;
+  bilingual = !!stored.bilingual;
+  targetLang = stored.targetLang || targetLang;
+}
 
 async function LoadRuntime() {
   const stored = await chrome.storage.local.get(["livesubPort", "livesubToken", "targetLang", "bilingual"]);
@@ -90,6 +99,8 @@ async function ToggleForActiveTab() {
     return;
   }
   enabled = !enabled;
+  captureTabId = enabled ? tab.id : 0;
+  await chrome.storage.local.set({ livesubEnabled: enabled, livesubCaptureTabId: captureTabId });
   await SendTabMessage(tab.id, { type: "SetEnabled", enabled, bilingual, targetLang });
   if (enabled) {
     chunkStart = 0;
@@ -110,6 +121,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return;
     }
     if (message.type === "GetState") {
+      await LoadSession();
       const connected = await LoadRuntime();
       let openMode = false;
       let openDict = true;
@@ -193,21 +205,30 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return;
     }
     if (message.type === "AudioChunk") {
+      await LoadSession();
       if (!enabled) {
         sendResponse({ ok: false });
         return;
       }
       await LoadRuntime();
+      let mediaUrl = message.mediaUrl;
+      if (captureTabId) {
+        try {
+          const captureTab = await chrome.tabs.get(captureTabId);
+          mediaUrl = captureTab.url || mediaUrl;
+        } catch (error) {
+          mediaUrl = message.mediaUrl;
+        }
+      }
       const result = await Api("/v1/video/chunk", {
-        mediaUrl: message.mediaUrl,
+        mediaUrl,
         startMs: message.startMs,
         endMs: message.endMs,
         wavBase64: message.wavBase64,
         preferCache: true,
       });
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (tab && tab.id) {
-        await SendTabMessage(tab.id, { type: "SubtitleResult", result, bilingual });
+      if (captureTabId) {
+        await SendTabMessage(captureTabId, { type: "SubtitleResult", result, bilingual });
       }
       sendResponse(result);
       return;

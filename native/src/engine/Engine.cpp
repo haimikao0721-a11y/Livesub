@@ -40,9 +40,15 @@ ProviderResult Engine::RunAsr(const AsrRequest& request, bool& usedLocal) {
       lastNotice_ = "识别服务暂时不可用。已改用本地引擎继续。";
       return local;
     }
-    auto demo = providers_.Transcribe("demo", request);
-    lastNotice_ = "识别服务暂时不可用，本地引擎也不可用。当前先用演示模式继续，你可以稍后重试。";
-    return demo;
+    if (provider == "demo" || !keys_.HasKey(provider)) {
+      auto demo = providers_.Transcribe("demo", request);
+      lastNotice_ = "识别服务暂时不可用，本地引擎也不可用。当前先用演示模式继续，你可以稍后重试。";
+      return demo;
+    }
+    lastNotice_ = result.error.empty()
+                      ? "语音识别没有完成。当前没有生成字幕，你可以继续播放，或检查音频格式后再试。"
+                      : ("语音识别没有完成。当前没有生成字幕，你可以继续播放，或检查音频格式后再试。原因：" + result.error);
+    return result;
   }
   return result;
 }
@@ -153,7 +159,9 @@ VideoChunkResponse Engine::ProcessVideoChunk(const VideoChunkRequest& request) {
   bool usedLocalAsr = false;
   auto asrResult = RunAsr(asr, usedLocalAsr);
   if (!asrResult.ok || asrResult.text.empty()) {
-    response.notice = "没有识别到有效人声。当前没有生成字幕，你可以继续播放，或检查音频是否正常。";
+    response.notice = lastNotice_.empty()
+                          ? "没有识别到有效人声。当前没有生成字幕，你可以继续播放，或检查音频是否正常。"
+                          : lastNotice_;
     response.errorCode = "INVALID_INPUT";
     response.action = "继续播放，或检查当前页面是否有声音。";
     traceLog_.Write("warn", response.traceId, "asr", "empty", ElapsedMs(started), response.notice);
