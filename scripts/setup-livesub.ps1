@@ -1,6 +1,6 @@
 ﻿param(
   [string]$InstallDir = "",
-  [ValidateSet("zh", "en", "ja", "ko", "es", "fr", "de", "")]
+  [ValidateSet("zh", "en", "ja", "ko", "es", "fr", "de", "ru", "")]
   [string]$UiLang = "",
   [switch]$Silent
 )
@@ -57,7 +57,7 @@ function Get-Text([string]$lang, [string]$key) {
 }
 
 function Get-LangChoices() {
-  $codes = @("zh", "en", "ja", "ko", "es", "fr", "de")
+  $codes = @("zh", "en", "ja", "ko", "es", "fr", "de", "ru")
   $names = @()
   foreach ($code in $codes) {
     $pack = Get-LocalePack $code

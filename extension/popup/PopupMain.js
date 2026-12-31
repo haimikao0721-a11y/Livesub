@@ -1,6 +1,6 @@
 let uiStrings = {};
 let langNames = {};
-let targetCodes = ["zh", "en", "ja", "ko", "es", "fr", "de"];
+let targetCodes = ["zh", "en", "ja", "ko", "es", "fr", "de", "ru"];
 
 function Text(key, fallback) {
   return uiStrings[key] || fallback || key;

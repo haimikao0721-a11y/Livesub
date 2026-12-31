@@ -6,7 +6,7 @@
 
 ### tag1: 目标
 - tag1: 界面语言和目标语言使用同一套语言包
-- tag2: 内置至少七种常用语言：中文、英语、日语、韩语、西班牙语、法语、德语
+- tag2: 内置八种常用语言：中文、英语、日语、韩语、西班牙语、法语、德语、俄语
 - tag3: 可以把新的语言包 JSON 插入本机目录后继续选用
 
 ### tag2: 文件位置
@@ -24,7 +24,7 @@
 ### tag4: 使用
 - tag1: 在设置页选择界面语言，窗口会立即换成对应语言包
 - tag2: 在语言和引擎页选择目标语言和源语言
-- tag3: 安装包也可以选择这七种首选语言
+- tag3: 安装包也可以选择这八种首选语言
 
 ## English
 
@@ -32,7 +32,7 @@ This document describes LiveSub language packs. Chinese comes first, then Englis
 
 ### tag1: Goals
 - tag1: Interface language and target language use the same language packs
-- tag2: At least seven common languages are built in: Chinese, English, Japanese, Korean, Spanish, French, and German
+- tag2: Eight common languages are built in: Chinese, English, Japanese, Korean, Spanish, French, German, and Russian
 - tag3: A new language pack JSON can be inserted into the local folder and then selected
 
 ### tag2: File locations
@@ -50,4 +50,4 @@ This document describes LiveSub language packs. Chinese comes first, then Englis
 ### tag4: Usage
 - tag1: Choose the interface language on the Settings page. The window switches to that pack immediately
 - tag2: Choose the target and source languages on the Language and engine page
-- tag3: The installer can also choose these seven preferred languages
+- tag3: The installer can also choose these eight preferred languages
