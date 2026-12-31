@@ -31,6 +31,9 @@ struct MangaPageResult {
   std::vector<MangaBlock> blocks;
   bool fromCache = false;
   std::string notice;
+  std::string traceId;
+  std::string errorCode;
+  std::string action;
 };
 
 struct ProviderInfo {

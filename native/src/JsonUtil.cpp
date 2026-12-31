@@ -41,11 +41,15 @@ nlohmann::json MangaToJson(const MangaPageResult& page) {
     });
   }
   return {
+      {"ok", page.errorCode.empty()},
       {"pageKey", page.pageKey},
       {"sourceLang", page.sourceLang},
       {"targetLang", page.targetLang},
       {"fromCache", page.fromCache},
       {"notice", page.notice},
+      {"traceId", page.traceId},
+      {"errorCode", page.errorCode},
+      {"action", page.action},
       {"blocks", blocks},
   };
 }

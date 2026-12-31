@@ -39,7 +39,7 @@ function ApplyStyle(settings) {
 function ShowSubtitle(result) {
   EnsureUi();
   if (!result || !result.ok || !result.cues || result.cues.length === 0) {
-    subtitleLayer.textContent = "";
+    subtitleLayer.textContent = result && result.notice ? result.notice : "";
     return;
   }
   ApplyStyle(result.settings);

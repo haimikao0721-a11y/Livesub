@@ -20,6 +20,7 @@ set(LIVESUB_SOURCES
   src/Providers.cpp
   src/Engine.cpp
   src/LocalServer.cpp
+  src/TraceLog.cpp
   src/TuiApp.cpp
   src/AudioCapture.cpp
   src/OverlayWindow.cpp
@@ -47,6 +48,7 @@ add_executable(LiveSubTests
   src/Engine.cpp
   src/Providers.cpp
   src/HttpClient.cpp
+  src/TraceLog.cpp
 )
 target_include_directories(LiveSubTests PRIVATE
   ${LIVESUB_ROOT}/include

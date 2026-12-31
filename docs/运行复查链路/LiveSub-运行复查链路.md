@@ -1,6 +1,6 @@
 # 运行复查链路/LiveSub-运行复查链路
 
-本文先设计 LiveSub 的全链路机制：运行、报错、日志、复查。当前只定方案，不在这一步改运行代码。文档先中文后英文。
+本文说明 LiveSub 的全链路机制：运行、报错、日志、复查。第一版已经按这个方案落地。文档先中文后英文。
 
 ## 中文
 
@@ -69,7 +69,7 @@
 
 ## English
 
-This document designs LiveSub's full chain: run, error, log, and review. This step only sets the plan and does not change runtime code yet. Chinese comes first, then English.
+This document describes LiveSub's full chain: run, error, log, and review. The first version is now implemented from this plan. Chinese comes first, then English.
 
 ### tag1: Goals
 - tag1: Every run can be traced

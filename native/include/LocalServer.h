@@ -3,6 +3,7 @@
 #include "Engine.h"
 #include "KeyStore.h"
 #include "SettingsStore.h"
+#include "TraceLog.h"
 
 #include <atomic>
 #include <string>
@@ -16,6 +17,7 @@ class LocalServer {
       CacheStore& cache,
       Engine& engine,
       ProviderHub& providers,
+      TraceLog& traceLog,
       std::string token);
   ~LocalServer();
   bool Start();
@@ -29,6 +31,7 @@ class LocalServer {
   CacheStore& cache_;
   Engine& engine_;
   ProviderHub& providers_;
+  TraceLog& traceLog_;
   std::string token_;
   std::atomic<bool> running_{false};
   std::thread worker_;

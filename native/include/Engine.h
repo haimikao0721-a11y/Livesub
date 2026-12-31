@@ -3,6 +3,7 @@
 #include "CacheStore.h"
 #include "Providers.h"
 #include "SettingsStore.h"
+#include "TraceLog.h"
 #include "Types.h"
 
 #include <mutex>
@@ -24,6 +25,9 @@ struct VideoChunkResponse {
   bool cacheHit = false;
   bool usedLocalFallback = false;
   std::string notice;
+  std::string traceId;
+  std::string errorCode;
+  std::string action;
   std::vector<SubtitleCue> cues;
 };
 
@@ -38,7 +42,7 @@ struct MangaRequest {
 
 class Engine {
  public:
-  Engine(SettingsStore& settings, KeyStore& keys, CacheStore& cache, ProviderHub& providers);
+  Engine(SettingsStore& settings, KeyStore& keys, CacheStore& cache, ProviderHub& providers, TraceLog& traceLog);
   VideoChunkResponse ProcessVideoChunk(const VideoChunkRequest& request);
   MangaPageResult ProcessMangaPage(const MangaRequest& request);
   SubtitleCue TranslateText(const std::string& text, const std::string& sourceLang);
@@ -49,6 +53,7 @@ class Engine {
   KeyStore& keys_;
   CacheStore& cache_;
   ProviderHub& providers_;
+  TraceLog& traceLog_;
   mutable std::mutex mutex_;
   std::string lastNotice_;
 
