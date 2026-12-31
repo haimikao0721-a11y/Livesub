@@ -308,11 +308,11 @@ int GuiApp::Run() {
       {"DeepSeek", "Google Gemini", "OpenAI", "阿里云", "本地大模型", "演示模式"},
       {"deepseek", "gemini", "openai", "aliyun", "local", "demo"});
   QStringList translateLabels = {
-      "DeepSeek", "Kimi", "Google Gemini", "OpenAI", "Claude", "阿里云", "AWS", "Groq", "Mistral",
-      "OpenRouter", "SpaceXSI", "自定义服务", "本地大模型", "演示模式"};
+      "SpaceXSI", "DeepSeek", "Kimi", "Google Gemini", "OpenAI", "Claude", "阿里云", "AWS", "Groq",
+      "Mistral", "OpenRouter", "自定义服务", "本地大模型", "演示模式"};
   QStringList translateValues = {
-      "deepseek", "kimi", "gemini", "openai", "claude", "aliyun", "aws", "groq", "mistral",
-      "openrouter", "xai", "custom", "local", "demo"};
+      "xai", "deepseek", "kimi", "gemini", "openai", "claude", "aliyun", "aws", "groq",
+      "mistral", "openrouter", "custom", "local", "demo"};
   auto* translateRuler = makeRuler(translateLabels, translateValues);
   auto* mangaRuler = makeRuler(translateLabels, translateValues);
   auto* openModeBox = new QCheckBox("开启");

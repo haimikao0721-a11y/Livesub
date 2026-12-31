@@ -9,6 +9,7 @@ ProviderHub::ProviderHub(KeyStore& keyStore, HttpClient& httpClient, SettingsSto
 
 std::vector<ProviderInfo> ProviderHub::ListProviders() const {
   return {
+      {"xai", "SpaceXSI", "中到高", "SpaceX Super Intelligence 的 Grok 模型，部分支持看图", false, true, true},
       {"deepseek", "DeepSeek", "低", "默认识别/翻译/漫画看图，费用较低", true, true, true},
       {"kimi", "Kimi", "低到中", "适合翻译和漫画看图，语音识别需另配", false, true, true},
       {"gemini", "Google Gemini", "中", "Google 的识别、翻译和看图服务", true, true, true},
@@ -19,7 +20,6 @@ std::vector<ProviderInfo> ProviderHub::ListProviders() const {
       {"groq", "Groq", "低到中", "OpenAI 兼容接口，适合快速翻译", false, true, false},
       {"mistral", "Mistral", "中", "OpenAI 兼容接口，部分模型支持看图", false, true, true},
       {"openrouter", "OpenRouter", "中", "一个密钥可调用多家模型", false, true, true},
-      {"xai", "SpaceXSI", "中到高", "SpaceX Super Intelligence 的 Grok 模型，部分支持看图", false, true, true},
       {"custom", "自定义服务", "自定", "填写兼容 OpenAI 的地址、密钥和模型", false, true, true},
       {"local", "本地大模型", "无按次费用", "可选。电脑带得动时再安装，默认不打包模型", true, true, true},
       {"demo", "演示模式", "免费", "无密钥时用于跑通流程，不调用外网", true, true, true},
