@@ -50,6 +50,13 @@ ProviderResult Engine::RunAsr(const AsrRequest& request, bool& usedLocal) {
 ProviderResult Engine::RunTranslate(const TranslateRequest& request, bool& usedLocal) {
   usedLocal = false;
   const auto& settings = settings_.Get();
+  if (settings.openMode) {
+    auto result = openMode_.Translate(request);
+    lastNotice_ = result.ok ? "宽松模式已开启。当前只使用机器翻译。"
+                            : "宽松模式已开启，但机器翻译没有完成。已保留原文，你可以稍后重试。";
+    usedLocal = true;
+    return result;
+  }
   std::string provider = settings.translateProvider;
   if (provider != "demo" && provider != "local" && !keys_.HasKey(provider)) {
     provider = "demo";
@@ -68,6 +75,14 @@ ProviderResult Engine::RunTranslate(const TranslateRequest& request, bool& usedL
 ProviderResult Engine::RunManga(const VisionRequest& request, bool& usedLocal) {
   usedLocal = false;
   const auto& settings = settings_.Get();
+  if (settings.openMode) {
+    auto result = openMode_.ReadManga(request);
+    lastNotice_ = result.ok ? "宽松模式已开启。本页只使用 OCR 和机器翻译。"
+                            : (result.error.empty() ? "宽松模式没有完成本页处理。你可以先安装 OCR 和机器翻译依赖。"
+                                                    : result.error);
+    usedLocal = true;
+    return result;
+  }
   std::string provider = settings.mangaProvider;
   if (provider != "demo" && provider != "local" && !keys_.HasKey(provider)) {
     provider = "demo";
@@ -92,6 +107,9 @@ VideoChunkResponse Engine::ProcessVideoChunk(const VideoChunkRequest& request) {
   traceLog_.Write("info", response.traceId, "run", "start", 0, "开始处理视频字幕请求。");
   const auto& settings = settings_.Get();
   std::string mediaKey = request.mediaKey.empty() ? MakeMediaKey(request.mediaUrl) : request.mediaKey;
+  if (settings.openMode) {
+    mediaKey += "|open";
+  }
 
   if (CacheOn() && request.preferCache && !request.forceRefresh) {
     auto cached = cache_.LoadVideoCues(mediaKey, settings.targetLang, request.startMs, request.endMs);
@@ -178,6 +196,9 @@ MangaPageResult Engine::ProcessMangaPage(const MangaRequest& request) {
   page.pageKey = request.pageKey;
   page.targetLang = settings.targetLang;
   std::string mediaKey = request.mediaKey;
+  if (settings.openMode) {
+    mediaKey += "|open";
+  }
 
   if (CacheOn() && request.preferCache && !request.forceRefresh) {
     if (cache_.LoadMangaPage(mediaKey, request.pageKey, settings.targetLang, page)) {
@@ -200,7 +221,7 @@ MangaPageResult Engine::ProcessMangaPage(const MangaRequest& request) {
     page.notice = lastNotice_.empty() ? "漫画译文已生成。" : lastNotice_;
     traceLog_.Write("info", page.traceId, "manga", "ok", ElapsedMs(started), page.notice);
   } else {
-    page.notice = "漫画识别没有成功。当前没有生成译文，你可以稍后重试。";
+    page.notice = lastNotice_.empty() ? "漫画识别没有成功。当前没有生成译文，你可以稍后重试。" : lastNotice_;
     page.errorCode = "PROVIDER_FAILED";
     page.action = "稍后重试，或改用其他漫画引擎。";
     traceLog_.Write("error", page.traceId, "manga", "failed", ElapsedMs(started), page.notice);

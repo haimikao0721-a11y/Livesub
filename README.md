@@ -18,6 +18,7 @@ LiveSub 是一个本地优先的实时字幕与网页漫画翻译工具。它面
 - tag3: `demo/`：本地演示页
 - tag4: `CONTRIBUTING.md`：贡献规范
 - tag5: `docs/运行复查链路/LiveSub-运行复查链路.md`：运行、报错、日志、复查的说明。日志在 `%APPDATA%\LiveSub\logs\`，TUI 菜单 7 可按运行编号复查
+- tag6: `docs/宽松模式/LiveSub-宽松模式.md`：可关可开的宽松模式。打开后只使用 OCR 和机器翻译
 
 ### tag3: 命名规范
 - tag1: 函数使用大驼峰，例如 `TranslateText`
@@ -64,6 +65,7 @@ LiveSub is a local-first tool for live video subtitles and web manga translation
 - tag3: `demo/`: local demo page
 - tag4: `CONTRIBUTING.md`: contribution rules
 - tag5: `docs/运行复查链路/LiveSub-运行复查链路.md`: notes for run, error, log, and review. Logs live in `%APPDATA%\LiveSub\logs\`, and TUI menu 7 can review by run id
+- tag6: `docs/宽松模式/LiveSub-宽松模式.md`: optional open mode. When it is on, only OCR and machine translation are used
 
 ### tag3: Naming rules
 - tag1: Functions use PascalCase, for example `TranslateText`
