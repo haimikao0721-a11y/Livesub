@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>LiveSub</title>
+    <style>
+      body { font-family: "Segoe UI", sans-serif; width: 280px; margin: 12px; }
+      h1 { font-size: 16px; margin: 0 0 8px; }
+      label { display: block; margin: 8px 0 4px; font-size: 12px; }
+      select, button, input { width: 100%; margin-bottom: 8px; box-sizing: border-box; }
+      .status { font-size: 12px; color: #444; min-height: 32px; }
+    </style>
+  </head>
+  <body>
+    <h1>LiveSub</h1>
+    <div class="status" id="status">正在连接本机服务...</div>
+    <label>本机端口</label>
+    <input id="portInput" type="number" value="17890" />
+    <label>本机令牌</label>
+    <input id="tokenInput" type="password" placeholder="来自 %APPDATA%\\LiveSub\\token.txt" />
+    <button id="saveConnBtn">保存连接</button>
+    <label>目标语言</label>
+    <select id="targetLang">
+      <option value="zh">中文</option>
+      <option value="en">英语</option>
+      <option value="ja">日语</option>
+    </select>
+    <button id="toggleBtn">开启实时翻译</button>
+    <button id="bilingualBtn">切换双语</button>
+    <script src="popup.js"></script>
+  </body>
+</html>

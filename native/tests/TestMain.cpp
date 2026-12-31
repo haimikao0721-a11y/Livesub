@@ -1,0 +1,82 @@
+#include "AppPaths.h"
+#include "CacheStore.h"
+#include "Engine.h"
+#include "HttpClient.h"
+#include "KeyStore.h"
+#include "Providers.h"
+#include "SettingsStore.h"
+
+#include <iostream>
+
+static int failures = 0;
+
+static void Expect(bool condition, const char* message) {
+  if (!condition) {
+    std::cerr << "FAIL: " << message << "\n";
+    failures += 1;
+  } else {
+    std::cout << "PASS: " << message << "\n";
+  }
+}
+
+int main() {
+  std::string dir = GetAppDataDir();
+  SettingsStore settings(JoinPath(dir, "settings.json"));
+  settings.Get().cacheEnabled = 1;
+  settings.Get().translateProvider = "demo";
+  settings.Get().asrProvider = "demo";
+  settings.Get().mangaProvider = "demo";
+  settings.Save();
+  Expect(settings.Load(), "settings load");
+
+  KeyStore keys(JoinPath(dir, "keys.bin"));
+  keys.SetKey("deepseek", "test-key");
+  Expect(keys.Save(), "keys save");
+  KeyStore loaded(JoinPath(dir, "keys.bin"));
+  Expect(loaded.Load() && loaded.GetKey("deepseek") == "test-key", "keys roundtrip");
+
+  CacheStore cache(JoinPath(dir, "cache.sqlite"));
+  Expect(cache.Open(), "cache open");
+  cache.ClearAll();
+  SubtitleCue cue;
+  cue.startMs = 0;
+  cue.endMs = 1200;
+  cue.sourceText = "hello";
+  cue.translatedText = "你好";
+  cue.sourceLang = "en";
+  cue.targetLang = "zh";
+  cue.corrected = true;
+  Expect(cache.SaveVideoCue("demo://video", cue), "save cue");
+  auto loadedCues = cache.LoadVideoCues("demo://video", "zh", 0, 1200);
+  Expect(loadedCues.size() == 1 && loadedCues[0].translatedText == "你好", "load cue");
+
+  HttpClient http;
+  ProviderHub providers(keys, http);
+  Engine engine(settings, keys, cache, providers);
+  VideoChunkRequest request;
+  request.mediaKey = "demo://video";
+  request.startMs = 0;
+  request.endMs = 1200;
+  request.preferCache = true;
+  auto cached = engine.ProcessVideoChunk(request);
+  Expect(cached.ok && cached.cacheHit, "engine cache hit");
+
+  MangaPageResult page;
+  page.pageKey = "p1";
+  page.targetLang = "zh";
+  page.sourceLang = "ja";
+  MangaBlock block;
+  block.translatedText = "你好";
+  page.blocks.push_back(block);
+  Expect(cache.SaveMangaPage("demo://manga", page), "save manga");
+  MangaPageResult loadedPage;
+  Expect(cache.LoadMangaPage("demo://manga", "p1", "zh", loadedPage), "load manga");
+
+  cache.Close();
+  if (failures == 0) {
+    std::cout << "ALL TESTS PASSED\n";
+    return 0;
+  }
+  std::cerr << failures << " tests failed\n";
+  return 1;
+}

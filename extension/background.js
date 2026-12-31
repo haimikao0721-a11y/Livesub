@@ -1,0 +1,184 @@
+const DEFAULT_PORT = 17890;
+
+let enabled = false;
+let bilingual = false;
+let targetLang = "zh";
+let runtimeInfo = { port: DEFAULT_PORT, token: "" };
+let mediaStream = null;
+let recorder = null;
+let chunkStart = 0;
+
+async function LoadRuntime() {
+  const stored = await chrome.storage.local.get(["livesubPort", "livesubToken", "targetLang", "bilingual"]);
+  runtimeInfo.port = stored.livesubPort || DEFAULT_PORT;
+  runtimeInfo.token = stored.livesubToken || "";
+  targetLang = stored.targetLang || "zh";
+  bilingual = !!stored.bilingual;
+  try {
+    const health = await fetch(`http://127.0.0.1:${runtimeInfo.port}/health`);
+    if (!health.ok) {
+      return false;
+    }
+    if (!runtimeInfo.token) {
+      return false;
+    }
+    const boot = await fetch(`http://127.0.0.1:${runtimeInfo.port}/v1/bootstrap`, {
+      headers: { "X-LiveSub-Token": runtimeInfo.token },
+    });
+    return boot.ok;
+  } catch (error) {
+    return false;
+  }
+}
+
+async function Api(path, body) {
+  const response = await fetch(`http://127.0.0.1:${runtimeInfo.port}${path}`, {
+    method: body ? "POST" : "GET",
+    headers: {
+      "Content-Type": "application/json",
+      "X-LiveSub-Token": runtimeInfo.token,
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return response.json();
+}
+
+async function EnsureOffscreen() {
+  const contexts = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] });
+  if (contexts.length > 0) {
+    return;
+  }
+  await chrome.offscreen.createDocument({
+    url: "offscreen.html",
+    reasons: ["USER_MEDIA"],
+    justification: "Capture tab audio for live subtitles",
+  });
+}
+
+async function SendRuntimeMessage(payload) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      return await chrome.runtime.sendMessage(payload);
+    } catch (error) {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+  }
+  return null;
+}
+
+async function SendTabMessage(tabId, payload) {
+  try {
+    return await chrome.tabs.sendMessage(tabId, payload);
+  } catch (error) {
+    return null;
+  }
+}
+
+async function StartCapture(tabId) {
+  await EnsureOffscreen();
+  const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId });
+  await SendRuntimeMessage({ type: "StartOffscreen", streamId });
+}
+
+async function StopCapture() {
+  await SendRuntimeMessage({ type: "StopOffscreen" });
+}
+
+async function ToggleForActiveTab() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab || !tab.id) {
+    return;
+  }
+  enabled = !enabled;
+  await SendTabMessage(tab.id, { type: "SetEnabled", enabled, bilingual, targetLang });
+  if (enabled) {
+    chunkStart = 0;
+    await StartCapture(tab.id);
+  } else {
+    await StopCapture();
+    await SendTabMessage(tab.id, { type: "ClearOverlay" });
+  }
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  (async () => {
+    if (message.type === "SaveConnection") {
+      runtimeInfo.port = message.port || DEFAULT_PORT;
+      runtimeInfo.token = message.token || "";
+      await chrome.storage.local.set({ livesubPort: runtimeInfo.port, livesubToken: runtimeInfo.token });
+      sendResponse({ ok: true });
+      return;
+    }
+    if (message.type === "GetState") {
+      const connected = await LoadRuntime();
+      sendResponse({ connected, enabled, bilingual, targetLang });
+      return;
+    }
+    if (message.type === "Toggle") {
+      await LoadRuntime();
+      await ToggleForActiveTab();
+      sendResponse({ enabled });
+      return;
+    }
+    if (message.type === "ToggleBilingual") {
+      bilingual = !bilingual;
+      await chrome.storage.local.set({ bilingual });
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (tab && tab.id) {
+        await SendTabMessage(tab.id, { type: "SetEnabled", enabled, bilingual, targetLang });
+      }
+      sendResponse({ bilingual });
+      return;
+    }
+    if (message.type === "SetTargetLang") {
+      targetLang = message.targetLang;
+      await chrome.storage.local.set({ targetLang });
+      if (runtimeInfo.token) {
+        await Api("/v1/settings", { targetLang });
+      }
+      sendResponse({ targetLang });
+      return;
+    }
+    if (message.type === "AudioChunk") {
+      if (!enabled) {
+        sendResponse({ ok: false });
+        return;
+      }
+      await LoadRuntime();
+      const result = await Api("/v1/video/chunk", {
+        mediaUrl: message.mediaUrl,
+        startMs: message.startMs,
+        endMs: message.endMs,
+        wavBase64: message.wavBase64,
+        preferCache: true,
+      });
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (tab && tab.id) {
+        await SendTabMessage(tab.id, { type: "SubtitleResult", result, bilingual });
+      }
+      sendResponse(result);
+      return;
+    }
+    if (message.type === "MangaPage") {
+      await LoadRuntime();
+      const result = await Api("/v1/manga/page", message.payload);
+      sendResponse(result);
+      return;
+    }
+    if (message.type === "NeedToken") {
+      sendResponse(runtimeInfo);
+    }
+  })();
+  return true;
+});
+
+chrome.commands.onCommand.addListener(async (command) => {
+  await LoadRuntime();
+  if (command === "toggle-livesub") {
+    await ToggleForActiveTab();
+  }
+  if (command === "toggle-bilingual") {
+    bilingual = !bilingual;
+    await chrome.storage.local.set({ bilingual });
+  }
+});

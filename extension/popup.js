@@ -1,0 +1,38 @@
+async function LoadState() {
+  const stored = await chrome.storage.local.get(["livesubPort", "livesubToken"]);
+  document.getElementById("portInput").value = stored.livesubPort || 17890;
+  document.getElementById("tokenInput").value = stored.livesubToken || "";
+  const state = await chrome.runtime.sendMessage({ type: "GetState" });
+  const status = document.getElementById("status");
+  const toggleBtn = document.getElementById("toggleBtn");
+  if (!state || !state.connected) {
+    status.textContent = "未连接到本机 LiveSub，请先启动桌面程序并保存令牌。";
+    return;
+  }
+  status.textContent = state.enabled ? "实时翻译已开启" : "本机服务已连接";
+  toggleBtn.textContent = state.enabled ? "关闭实时翻译" : "开启实时翻译";
+  document.getElementById("targetLang").value = state.targetLang || "zh";
+}
+
+document.getElementById("saveConnBtn").addEventListener("click", async () => {
+  const port = Number(document.getElementById("portInput").value || 17890);
+  const token = document.getElementById("tokenInput").value.trim();
+  await chrome.runtime.sendMessage({ type: "SaveConnection", port, token });
+  await LoadState();
+});
+
+document.getElementById("toggleBtn").addEventListener("click", async () => {
+  await chrome.runtime.sendMessage({ type: "Toggle" });
+  await LoadState();
+});
+
+document.getElementById("bilingualBtn").addEventListener("click", async () => {
+  await chrome.runtime.sendMessage({ type: "ToggleBilingual" });
+  await LoadState();
+});
+
+document.getElementById("targetLang").addEventListener("change", async (event) => {
+  await chrome.runtime.sendMessage({ type: "SetTargetLang", targetLang: event.target.value });
+});
+
+LoadState();

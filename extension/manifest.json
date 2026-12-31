@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "LiveSub 实时字幕翻译",
+  "version": "0.1.0",
+  "description": "为无字幕视频和网页漫画提供实时识别与翻译",
+  "permissions": ["storage", "tabCapture", "offscreen", "activeTab", "scripting"],
+  "host_permissions": ["http://127.0.0.1/*", "<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "LiveSub",
+    "default_popup": "popup.html"
+  },
+  "commands": {
+    "toggle-livesub": {
+      "suggested_key": {
+        "default": "Alt+S"
+      },
+      "description": "开关实时翻译"
+    },
+    "toggle-bilingual": {
+      "suggested_key": {
+        "default": "Alt+B"
+      },
+      "description": "切换双语字幕"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "css": ["overlay.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

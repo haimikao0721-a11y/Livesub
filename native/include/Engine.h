@@ -1,0 +1,59 @@
+#pragma once
+
+#include "CacheStore.h"
+#include "Providers.h"
+#include "SettingsStore.h"
+#include "Types.h"
+
+#include <mutex>
+#include <string>
+#include <vector>
+
+struct VideoChunkRequest {
+  std::string mediaKey;
+  std::string mediaUrl;
+  std::vector<unsigned char> wavBytes;
+  int64_t startMs = 0;
+  int64_t endMs = 0;
+  bool preferCache = true;
+  bool forceRefresh = false;
+};
+
+struct VideoChunkResponse {
+  bool ok = false;
+  bool cacheHit = false;
+  bool usedLocalFallback = false;
+  std::string notice;
+  std::vector<SubtitleCue> cues;
+};
+
+struct MangaRequest {
+  std::string mediaKey;
+  std::string pageKey;
+  std::vector<unsigned char> imageBytes;
+  std::string mimeType;
+  bool preferCache = true;
+  bool forceRefresh = false;
+};
+
+class Engine {
+ public:
+  Engine(SettingsStore& settings, KeyStore& keys, CacheStore& cache, ProviderHub& providers);
+  VideoChunkResponse ProcessVideoChunk(const VideoChunkRequest& request);
+  MangaPageResult ProcessMangaPage(const MangaRequest& request);
+  SubtitleCue TranslateText(const std::string& text, const std::string& sourceLang);
+  std::string LastNotice() const;
+
+ private:
+  SettingsStore& settings_;
+  KeyStore& keys_;
+  CacheStore& cache_;
+  ProviderHub& providers_;
+  mutable std::mutex mutex_;
+  std::string lastNotice_;
+
+  bool CacheOn() const;
+  ProviderResult RunAsr(const AsrRequest& request, bool& usedLocal);
+  ProviderResult RunTranslate(const TranslateRequest& request, bool& usedLocal);
+  ProviderResult RunManga(const VisionRequest& request, bool& usedLocal);
+};
