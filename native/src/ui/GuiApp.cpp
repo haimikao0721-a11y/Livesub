@@ -4,64 +4,87 @@
 #include "HttpClient.h"
 #include "Providers.h"
 
-#ifdef _WIN32
-#include <windows.h>
-#include <commctrl.h>
-#include <shellapi.h>
-#endif
+#include <QApplication>
+#include <QCheckBox>
+#include <QClipboard>
+#include <QComboBox>
+#include <QDesktopServices>
+#include <QDir>
+#include <QFileInfo>
+#include <QFrame>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMainWindow>
+#include <QMessageBox>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QStackedWidget>
+#include <QUrl>
+#include <QVBoxLayout>
 
 #include <string>
-#include <vector>
 
-enum {
-  IdNav = 100,
-  IdHomeStatus = 201,
-  IdHomePort = 202,
-  IdHomeTokenPath = 203,
-  IdHomeExtension = 204,
-  IdHomeCopy = 205,
-  IdHomeOpenExt = 206,
-  IdTargetLang = 301,
-  IdSourceLang = 302,
-  IdAsrEngine = 303,
-  IdTranslateEngine = 304,
-  IdMangaEngine = 305,
-  IdOpenMode = 306,
-  IdOpenDict = 307,
-  IdEngineSave = 308,
-  IdKeyProvider = 401,
-  IdKeyValue = 402,
-  IdKeySave = 403,
-  IdKeyClear = 404,
-  IdTranslateInput = 501,
-  IdTranslateButton = 502,
-  IdTranslateResult = 503,
-  IdCacheCount = 601,
-  IdCacheOn = 602,
-  IdCacheOff = 603,
-  IdCacheClear = 604,
-  IdStyleSize = 701,
-  IdStyleBottom = 702,
-  IdStyleSave = 703,
-  IdReviewList = 801,
-  IdReviewDetail = 802,
-  IdProviderList = 901,
-  IdLocalStatus = 1001,
-  IdLocalDeepSeek = 1002,
-  IdLocalUse = 1003,
-};
+static QString U8(const std::string& text) {
+  return QString::fromUtf8(text.c_str());
+}
 
-static const wchar_t* NAV_ITEMS[] = {
-    L"首页",
-    L"语言和引擎",
-    L"API 密钥",
-    L"试译一句",
-    L"缓存",
-    L"字幕样式",
-    L"运行复查",
-    L"服务商说明",
-    L"本地大模型",
-};
+static std::string U8s(const QString& text) {
+  return text.toUtf8().toStdString();
+}
+
+static QString StyleSheet() {
+  return QStringLiteral(
+      "QMainWindow, QWidget#root { background: #f4f6f8; color: #1c2128; font-family: 'Microsoft YaHei UI'; font-size: 14px; }"
+      "QListWidget { background: #eef2f6; border: none; padding: 16px 10px; outline: none; }"
+      "QListWidget::item { color: #1c2128; padding: 10px 12px; margin: 2px 0; border-radius: 8px; }"
+      "QListWidget::item:selected { background: #2563eb; color: white; }"
+      "QListWidget::item:hover { background: #e5edf7; color: #1c2128; }"
+      "QLabel#title { font-size: 24px; font-weight: 600; }"
+      "QLabel#hint { color: #5c6773; }"
+      "QFrame#card { background: white; border: 1px solid #e5e7eb; border-radius: 12px; }"
+      "QLabel#cardTitle { font-size: 15px; font-weight: 600; }"
+      "QLabel#cardHint { color: #667085; font-size: 12px; }"
+      "QComboBox, QLineEdit, QPlainTextEdit { background: white; border: 1px solid #d0d7de; border-radius: 8px; padding: 6px 8px; min-height: 28px; }"
+      "QPushButton { background: #2563eb; color: white; border: none; border-radius: 8px; padding: 8px 14px; }"
+      "QPushButton:hover { background: #1d4ed8; }"
+      "QPushButton#secondary { background: #eef2f6; color: #1c2128; }"
+      "QCheckBox { spacing: 8px; }");
+}
+
+static QFrame* MakeCard(const QString& title, const QString& hint, QWidget* control) {
+  auto* card = new QFrame();
+  card->setObjectName("card");
+  auto* layout = new QHBoxLayout(card);
+  layout->setContentsMargins(16, 14, 16, 14);
+  auto* text = new QVBoxLayout();
+  auto* titleLabel = new QLabel(title);
+  titleLabel->setObjectName("cardTitle");
+  auto* hintLabel = new QLabel(hint);
+  hintLabel->setObjectName("cardHint");
+  hintLabel->setWordWrap(true);
+  hintLabel->setTextFormat(Qt::RichText);
+  text->addWidget(titleLabel);
+  text->addWidget(hintLabel);
+  layout->addLayout(text, 1);
+  if (control) {
+    layout->addWidget(control, 0, Qt::AlignRight | Qt::AlignVCenter);
+  }
+  return card;
+}
+
+static QString ExtensionDir() {
+  QString installed = QDir::cleanPath(QFileInfo(U8(JoinPath(JoinPath(GetExeDir(), ".."), "extension"))).absoluteFilePath());
+  if (FileExists(JoinPath(U8s(installed), "manifest.json"))) {
+    return installed;
+  }
+  QString fromBuild = QDir::cleanPath(QFileInfo(U8(JoinPath(JoinPath(JoinPath(GetExeDir(), ".."), ".."), "extension"))).absoluteFilePath());
+  if (FileExists(JoinPath(U8s(fromBuild), "manifest.json"))) {
+    return fromBuild;
+  }
+  return installed;
+}
 
 GuiApp::GuiApp(
     SettingsStore& settings,
@@ -72,561 +95,358 @@ GuiApp::GuiApp(
     TraceLog& traceLog)
     : settings_(settings), keys_(keys), cache_(cache), engine_(engine), server_(server), traceLog_(traceLog) {}
 
-std::wstring GuiApp::Utf8ToWide(const std::string& text) const {
-#ifdef _WIN32
-  if (text.empty()) {
-    return L"";
-  }
-  int size = MultiByteToWideChar(CP_UTF8, 0, text.c_str(), -1, nullptr, 0);
-  std::wstring out(size > 0 ? size - 1 : 0, L'\0');
-  if (size > 1) {
-    MultiByteToWideChar(CP_UTF8, 0, text.c_str(), -1, out.data(), size);
-  }
-  return out;
-#else
-  return std::wstring(text.begin(), text.end());
-#endif
-}
+int GuiApp::Run() {
+  int argc = 0;
+  QApplication app(argc, nullptr);
+  app.setStyleSheet(StyleSheet());
 
-std::string GuiApp::WideToUtf8(const std::wstring& text) const {
-#ifdef _WIN32
-  if (text.empty()) {
-    return "";
-  }
-  int size = WideCharToMultiByte(CP_UTF8, 0, text.c_str(), -1, nullptr, 0, nullptr, nullptr);
-  std::string out(size > 0 ? size - 1 : 0, '\0');
-  if (size > 1) {
-    WideCharToMultiByte(CP_UTF8, 0, text.c_str(), -1, out.data(), size, nullptr, nullptr);
-  }
-  return out;
-#else
-  return std::string(text.begin(), text.end());
-#endif
-}
+  QMainWindow window;
+  window.setWindowTitle("LiveSub");
+  window.resize(1080, 720);
 
-std::string GuiApp::ExtensionDir() const {
-#ifdef _WIN32
-  auto fullPath = [](const std::string& path) {
-    char buffer[MAX_PATH];
-    DWORD length = GetFullPathNameA(path.c_str(), MAX_PATH, buffer, nullptr);
-    if (length > 0 && length < MAX_PATH) {
-      return std::string(buffer, length);
-    }
-    return path;
+  auto* root = new QWidget();
+  root->setObjectName("root");
+  auto* rootLayout = new QHBoxLayout(root);
+  rootLayout->setContentsMargins(0, 0, 0, 0);
+  rootLayout->setSpacing(0);
+
+  auto* nav = new QListWidget();
+  nav->setFixedWidth(220);
+  const QStringList items = {
+      "首页", "语言和引擎", "API 密钥", "试译一句", "缓存", "字幕样式", "运行复查", "服务商说明", "本地大模型"};
+  nav->addItems(items);
+  nav->setCurrentRow(0);
+  for (int index = 0; index < nav->count(); ++index) {
+    nav->item(index)->setForeground(QColor("#1c2128"));
+  }
+  nav->item(0)->setForeground(Qt::white);
+
+  auto* pages = new QStackedWidget();
+  auto* pageLayoutHost = new QWidget();
+  auto* pageLayout = new QVBoxLayout(pageLayoutHost);
+  pageLayout->setContentsMargins(28, 24, 28, 24);
+  pageLayout->addWidget(pages);
+
+  auto makePage = []() {
+    auto* page = new QWidget();
+    auto* layout = new QVBoxLayout(page);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(12);
+    return page;
   };
-  std::string installed = fullPath(JoinPath(JoinPath(GetExeDir(), ".."), "extension"));
-  if (FileExists(JoinPath(installed, "manifest.json"))) {
-    return installed;
-  }
-  std::string fromBuild = fullPath(JoinPath(JoinPath(JoinPath(GetExeDir(), ".."), ".."), "extension"));
-  if (FileExists(JoinPath(fromBuild, "manifest.json"))) {
-    return fromBuild;
-  }
-  return installed;
-#else
-  return JoinPath(JoinPath(GetExeDir(), ".."), "extension");
-#endif
-}
 
-void* GuiApp::AddControl(const wchar_t* className, const wchar_t* text, unsigned long style, int x, int y, int width, int height, int id) {
-#ifdef _WIN32
-  HWND control = CreateWindowExW(
-      0,
-      className,
-      text,
-      WS_CHILD | style,
-      x,
-      y,
-      width,
-      height,
-      static_cast<HWND>(hwnd_),
-      reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),
-      GetModuleHandleW(nullptr),
-      nullptr);
-  if (control && font_) {
-    SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(font_), TRUE);
-  }
-  pageControls_.push_back(control);
-  return control;
-#else
-  return nullptr;
-#endif
-}
+  auto* home = makePage();
+  auto* homeLayout = qobject_cast<QVBoxLayout*>(home->layout());
+  auto* homeTitle = new QLabel("LiveSub");
+  homeTitle->setObjectName("title");
+  auto* homeHint = new QLabel("本机服务已经启动。浏览器加载插件后，把端口和令牌填进插件。");
+  homeHint->setObjectName("hint");
+  homeHint->setTextFormat(Qt::RichText);
+  homeLayout->addWidget(homeTitle);
+  homeLayout->addWidget(homeHint);
+  homeLayout->addWidget(MakeCard("服务状态", "当前窗口打开时，本机服务会一起运行。", new QLabel("运行中  ·  端口 " + QString::number(server_.Port()))));
+  auto* copyButton = new QPushButton("复制令牌");
+  homeLayout->addWidget(MakeCard("本机令牌", "令牌只保存在这台电脑。<br>" + U8(JoinPath(GetAppDataDir(), "token.txt")), copyButton));
+  auto* openButton = new QPushButton("打开目录");
+  openButton->setObjectName("secondary");
+  homeLayout->addWidget(MakeCard("插件目录", U8(U8s(ExtensionDir())), openButton));
+  homeLayout->addStretch();
+  pages->addWidget(home);
 
-std::string GuiApp::ReadControlText(int id) const {
-#ifdef _WIN32
-  HWND control = GetDlgItem(static_cast<HWND>(hwnd_), id);
-  if (!control) {
-    return "";
-  }
-  int length = GetWindowTextLengthW(control);
-  std::wstring text(length, L'\0');
-  GetWindowTextW(control, text.data(), length + 1);
-  return WideToUtf8(text);
-#else
-  return "";
-#endif
-}
+  auto* enginePage = makePage();
+  auto* engineLayout = qobject_cast<QVBoxLayout*>(enginePage->layout());
+  auto* engineTitle = new QLabel("语言和引擎");
+  engineTitle->setObjectName("title");
+  engineLayout->addWidget(engineTitle);
+  auto* engineHint = new QLabel("改完后会立即保存。选择 DeepSeek 时，翻译会走 DeepSeek。");
+  engineHint->setObjectName("hint");
+  engineLayout->addWidget(engineHint);
 
-void GuiApp::SetControlText(int id, const std::string& text) {
-#ifdef _WIN32
-  HWND control = GetDlgItem(static_cast<HWND>(hwnd_), id);
-  if (control) {
-    SetWindowTextW(control, Utf8ToWide(text).c_str());
-  }
-#endif
-}
-
-void GuiApp::HidePageControls() {
-#ifdef _WIN32
-  for (void* control : pageControls_) {
-    DestroyWindow(static_cast<HWND>(control));
-  }
-  pageControls_.clear();
-#endif
-}
-
-void GuiApp::CreateControls(void* hwnd) {
-#ifdef _WIN32
-  hwnd_ = hwnd;
-  font_ = CreateFontW(18, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Microsoft YaHei UI");
-  titleFont_ = CreateFontW(26, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Microsoft YaHei UI");
-  nav_ = CreateWindowExW(
-      0,
-      L"LISTBOX",
-      L"",
-      WS_CHILD | WS_VISIBLE | LBS_NOTIFY | WS_VSCROLL,
-      0,
-      0,
-      180,
-      600,
-      static_cast<HWND>(hwnd_),
-      reinterpret_cast<HMENU>(static_cast<INT_PTR>(IdNav)),
-      GetModuleHandleW(nullptr),
-      nullptr);
-  SendMessageW(static_cast<HWND>(nav_), WM_SETFONT, reinterpret_cast<WPARAM>(font_), TRUE);
-  for (const wchar_t* item : NAV_ITEMS) {
-    SendMessageW(static_cast<HWND>(nav_), LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(item));
-  }
-  SendMessageW(static_cast<HWND>(nav_), LB_SETCURSEL, 0, 0);
-  ShowPage(0);
-#endif
-}
-
-void GuiApp::ShowPage(int page) {
-#ifdef _WIN32
-  page_ = page;
-  HidePageControls();
-  const int left = 208;
-  if (page == 0) {
-    AddControl(L"STATIC", L"LiveSub", SS_LEFT, left, 24, 420, 36, 200);
-    SendMessageW(GetDlgItem(static_cast<HWND>(hwnd_), 200), WM_SETFONT, reinterpret_cast<WPARAM>(titleFont_), TRUE);
-    AddControl(L"STATIC", L"", SS_LEFT, left, 76, 640, 28, IdHomeStatus);
-    AddControl(L"STATIC", L"", SS_LEFT, left, 112, 640, 28, IdHomePort);
-    AddControl(L"STATIC", L"", SS_LEFT, left, 148, 640, 48, IdHomeTokenPath);
-    AddControl(L"STATIC", L"", SS_LEFT, left, 204, 640, 48, IdHomeExtension);
-    AddControl(L"BUTTON", L"复制令牌", BS_PUSHBUTTON, left, 268, 120, 34, IdHomeCopy);
-    AddControl(L"BUTTON", L"打开插件目录", BS_PUSHBUTTON, left + 136, 268, 140, 34, IdHomeOpenExt);
-    AddControl(L"STATIC", L"浏览器打开扩展管理页，加载插件目录，然后把端口和令牌填进插件。", SS_LEFT, left, 320, 640, 48, 207);
-    SetControlText(IdHomeStatus, "本机服务运行中");
-    SetControlText(IdHomePort, "端口  " + std::to_string(server_.Port()));
-    SetControlText(IdHomeTokenPath, "令牌文件  " + JoinPath(GetAppDataDir(), "token.txt"));
-    SetControlText(IdHomeExtension, "插件目录  " + ExtensionDir());
-  } else if (page == 1) {
-    AddControl(L"STATIC", L"语言和引擎", SS_LEFT, left, 24, 300, 32, 200);
-    SendMessageW(GetDlgItem(static_cast<HWND>(hwnd_), 200), WM_SETFONT, reinterpret_cast<WPARAM>(titleFont_), TRUE);
-    AddControl(L"STATIC", L"目标语言", SS_LEFT, left, 80, 120, 28, 310);
-    AddControl(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL, left + 140, 76, 220, 160, IdTargetLang);
-    AddControl(L"STATIC", L"源语言", SS_LEFT, left, 124, 120, 28, 311);
-    AddControl(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL, left + 140, 120, 220, 160, IdSourceLang);
-    AddControl(L"STATIC", L"识别引擎", SS_LEFT, left, 168, 120, 28, 312);
-    AddControl(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL, left + 140, 164, 220, 160, IdAsrEngine);
-    AddControl(L"STATIC", L"翻译引擎", SS_LEFT, left, 212, 120, 28, 313);
-    AddControl(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL, left + 140, 208, 220, 160, IdTranslateEngine);
-    AddControl(L"STATIC", L"漫画引擎", SS_LEFT, left, 256, 120, 28, 314);
-    AddControl(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL, left + 140, 252, 220, 160, IdMangaEngine);
-    AddControl(L"BUTTON", L"宽松模式", BS_AUTOCHECKBOX, left, 304, 160, 28, IdOpenMode);
-    AddControl(L"BUTTON", L"内置词典", BS_AUTOCHECKBOX, left + 180, 304, 160, 28, IdOpenDict);
-    AddControl(L"BUTTON", L"保存", BS_PUSHBUTTON, left, 356, 120, 34, IdEngineSave);
-    LoadEnginePage();
-  } else if (page == 2) {
-    AddControl(L"STATIC", L"API 密钥", SS_LEFT, left, 24, 300, 32, 200);
-    SendMessageW(GetDlgItem(static_cast<HWND>(hwnd_), 200), WM_SETFONT, reinterpret_cast<WPARAM>(titleFont_), TRUE);
-    AddControl(L"STATIC", L"密钥只保存在这台电脑，不会发给网页。", SS_LEFT, left, 68, 520, 28, 405);
-    AddControl(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL, left, 112, 220, 180, IdKeyProvider);
-    AddControl(L"EDIT", L"", ES_AUTOHSCROLL | ES_PASSWORD | WS_BORDER, left, 160, 360, 32, IdKeyValue);
-    AddControl(L"BUTTON", L"保存密钥", BS_PUSHBUTTON, left, 212, 120, 34, IdKeySave);
-    AddControl(L"BUTTON", L"清除密钥", BS_PUSHBUTTON, left + 136, 212, 120, 34, IdKeyClear);
-    HWND provider = GetDlgItem(static_cast<HWND>(hwnd_), IdKeyProvider);
-    for (const wchar_t* name : {L"deepseek", L"kimi", L"gemini", L"openai", L"claude", L"aliyun"}) {
-      SendMessageW(provider, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(name));
-    }
-    SendMessageW(provider, CB_SETCURSEL, 0, 0);
-  } else if (page == 3) {
-    AddControl(L"STATIC", L"试译一句", SS_LEFT, left, 24, 300, 32, 200);
-    SendMessageW(GetDlgItem(static_cast<HWND>(hwnd_), 200), WM_SETFONT, reinterpret_cast<WPARAM>(titleFont_), TRUE);
-    AddControl(L"EDIT", L"", ES_MULTILINE | ES_AUTOVSCROLL | WS_BORDER | WS_VSCROLL, left, 76, 560, 120, IdTranslateInput);
-    AddControl(L"BUTTON", L"翻译", BS_PUSHBUTTON, left, 212, 120, 34, IdTranslateButton);
-    AddControl(L"EDIT", L"", ES_MULTILINE | ES_READONLY | WS_BORDER | WS_VSCROLL, left, 264, 560, 140, IdTranslateResult);
-  } else if (page == 4) {
-    AddControl(L"STATIC", L"缓存", SS_LEFT, left, 24, 300, 32, 200);
-    SendMessageW(GetDlgItem(static_cast<HWND>(hwnd_), 200), WM_SETFONT, reinterpret_cast<WPARAM>(titleFont_), TRUE);
-    AddControl(L"STATIC", L"", SS_LEFT, left, 76, 420, 28, IdCacheCount);
-    AddControl(L"BUTTON", L"开启缓存", BS_PUSHBUTTON, left, 124, 120, 34, IdCacheOn);
-    AddControl(L"BUTTON", L"关闭缓存", BS_PUSHBUTTON, left + 136, 124, 120, 34, IdCacheOff);
-    AddControl(L"BUTTON", L"清空缓存", BS_PUSHBUTTON, left + 272, 124, 120, 34, IdCacheClear);
-    RefreshCachePage();
-  } else if (page == 5) {
-    AddControl(L"STATIC", L"字幕样式", SS_LEFT, left, 24, 300, 32, 200);
-    SendMessageW(GetDlgItem(static_cast<HWND>(hwnd_), 200), WM_SETFONT, reinterpret_cast<WPARAM>(titleFont_), TRUE);
-    AddControl(L"STATIC", L"字号", SS_LEFT, left, 84, 120, 28, 704);
-    AddControl(L"EDIT", L"", ES_AUTOHSCROLL | WS_BORDER, left + 140, 80, 120, 32, IdStyleSize);
-    AddControl(L"STATIC", L"底部偏移", SS_LEFT, left, 132, 120, 28, 705);
-    AddControl(L"EDIT", L"", ES_AUTOHSCROLL | WS_BORDER, left + 140, 128, 120, 32, IdStyleBottom);
-    AddControl(L"BUTTON", L"保存", BS_PUSHBUTTON, left, 184, 120, 34, IdStyleSave);
-    SetControlText(IdStyleSize, std::to_string(settings_.Get().overlay.fontSize));
-    SetControlText(IdStyleBottom, std::to_string(settings_.Get().overlay.bottomOffset));
-  } else if (page == 6) {
-    AddControl(L"STATIC", L"运行复查", SS_LEFT, left, 24, 300, 32, 200);
-    SendMessageW(GetDlgItem(static_cast<HWND>(hwnd_), 200), WM_SETFONT, reinterpret_cast<WPARAM>(titleFont_), TRUE);
-    AddControl(L"LISTBOX", L"", LBS_NOTIFY | WS_BORDER | WS_VSCROLL, left, 72, 560, 160, IdReviewList);
-    AddControl(L"EDIT", L"", ES_MULTILINE | ES_READONLY | WS_BORDER | WS_VSCROLL, left, 248, 560, 220, IdReviewDetail);
-    RefreshReviewPage();
-  } else if (page == 7) {
-    AddControl(L"STATIC", L"服务商说明", SS_LEFT, left, 24, 300, 32, 200);
-    SendMessageW(GetDlgItem(static_cast<HWND>(hwnd_), 200), WM_SETFONT, reinterpret_cast<WPARAM>(titleFont_), TRUE);
-    AddControl(L"LISTBOX", L"", WS_BORDER | WS_VSCROLL, left, 72, 560, 360, IdProviderList);
-    HttpClient httpClient;
-    ProviderHub providers(keys_, httpClient, settings_);
-    HWND list = GetDlgItem(static_cast<HWND>(hwnd_), IdProviderList);
-    for (const auto& item : providers.ListProviders()) {
-      std::wstring line = Utf8ToWide(item.displayName + "    " + item.costLevel + "    " + item.notes);
-      SendMessageW(list, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(line.c_str()));
-    }
-  } else if (page == 8) {
-    AddControl(L"STATIC", L"本地大模型", SS_LEFT, left, 24, 300, 32, 200);
-    SendMessageW(GetDlgItem(static_cast<HWND>(hwnd_), 200), WM_SETFONT, reinterpret_cast<WPARAM>(titleFont_), TRUE);
-    AddControl(L"STATIC", L"本地大模型是可选项，默认不安装。", SS_LEFT, left, 72, 520, 28, 1004);
-    AddControl(L"STATIC", L"", SS_LEFT, left, 112, 560, 64, IdLocalStatus);
-    AddControl(L"BUTTON", L"改用 DeepSeek", BS_PUSHBUTTON, left, 196, 140, 34, IdLocalDeepSeek);
-    AddControl(L"BUTTON", L"改用本地大模型", BS_PUSHBUTTON, left + 156, 196, 160, 34, IdLocalUse);
-    RefreshLocalPage();
-  }
-  for (void* control : pageControls_) {
-    ShowWindow(static_cast<HWND>(control), SW_SHOW);
-  }
-#endif
-}
-
-void GuiApp::LoadEnginePage() {
-#ifdef _WIN32
-  auto fillLang = [&](int id, bool allowAuto, const std::string& current) {
-    HWND combo = GetDlgItem(static_cast<HWND>(hwnd_), id);
-    SendMessageW(combo, CB_RESETCONTENT, 0, 0);
-    std::vector<std::pair<std::string, std::wstring>> items;
-    if (allowAuto) items.push_back({"auto", L"自动"});
-    items.push_back({"zh", L"中文"});
-    items.push_back({"en", L"英语"});
-    items.push_back({"ja", L"日语"});
-    int selected = 0;
-    for (int index = 0; index < static_cast<int>(items.size()); ++index) {
-      SendMessageW(combo, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(items[index].second.c_str()));
-      if (items[index].first == current) selected = index;
-    }
-    SendMessageW(combo, CB_SETCURSEL, selected, 0);
+  auto makeCombo = [](const QStringList& labels) {
+    auto* combo = new QComboBox();
+    combo->addItems(labels);
+    combo->setFixedWidth(180);
+    return combo;
   };
-  auto fillEngine = [&](int id, const std::string& current) {
-    HWND combo = GetDlgItem(static_cast<HWND>(hwnd_), id);
-    SendMessageW(combo, CB_RESETCONTENT, 0, 0);
-    const wchar_t* names[] = {L"DeepSeek", L"本地大模型", L"演示模式"};
-    const char* ids[] = {"deepseek", "local", "demo"};
-    int selected = 0;
-    for (int index = 0; index < 3; ++index) {
-      SendMessageW(combo, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(names[index]));
-      if (current == ids[index]) selected = index;
-    }
-    SendMessageW(combo, CB_SETCURSEL, selected, 0);
-  };
-  const auto& settings = settings_.Get();
-  fillLang(IdTargetLang, false, settings.targetLang);
-  fillLang(IdSourceLang, true, settings.sourceLang);
-  fillEngine(IdAsrEngine, settings.asrProvider);
-  fillEngine(IdTranslateEngine, settings.translateProvider);
-  fillEngine(IdMangaEngine, settings.mangaProvider);
-  SendMessageW(GetDlgItem(static_cast<HWND>(hwnd_), IdOpenMode), BM_SETCHECK, settings.openMode ? BST_CHECKED : BST_UNCHECKED, 0);
-  SendMessageW(GetDlgItem(static_cast<HWND>(hwnd_), IdOpenDict), BM_SETCHECK, settings.openDict ? BST_CHECKED : BST_UNCHECKED, 0);
-#endif
-}
+  auto* targetCombo = makeCombo({"中文", "英语", "日语"});
+  auto* sourceCombo = makeCombo({"自动", "中文", "英语", "日语"});
+  auto* asrCombo = makeCombo({"DeepSeek", "本地大模型", "演示模式"});
+  auto* translateCombo = makeCombo({"DeepSeek", "本地大模型", "演示模式"});
+  auto* mangaCombo = makeCombo({"DeepSeek", "本地大模型", "演示模式"});
+  auto* openModeBox = new QCheckBox("开启");
+  auto* openDictBox = new QCheckBox("开启");
+  engineLayout->addWidget(MakeCard("目标语言", "字幕和漫画译文使用的语言。", targetCombo));
+  engineLayout->addWidget(MakeCard("源语言", "原文语言。自动会按文字判断。", sourceCombo));
+  engineLayout->addWidget(MakeCard("识别引擎", "视频语音识别使用的服务。", asrCombo));
+  engineLayout->addWidget(MakeCard("翻译引擎", "文本翻译使用的服务。", translateCombo));
+  engineLayout->addWidget(MakeCard("漫画引擎", "漫画识别和翻译使用的服务。", mangaCombo));
+  engineLayout->addWidget(MakeCard("宽松模式", "开启后只使用本地 OCR 和机器翻译。", openModeBox));
+  engineLayout->addWidget(MakeCard("内置词典", "常见短句先查词典，再交给机器翻译。", openDictBox));
+  engineLayout->addStretch();
+  pages->addWidget(enginePage);
 
-void GuiApp::SaveEnginePage() {
-#ifdef _WIN32
-  auto langAt = [&](int id, bool allowAuto) {
-    int index = static_cast<int>(SendMessageW(GetDlgItem(static_cast<HWND>(hwnd_), id), CB_GETCURSEL, 0, 0));
-    std::vector<std::string> items;
-    if (allowAuto) items.push_back("auto");
-    items.push_back("zh");
-    items.push_back("en");
-    items.push_back("ja");
-    if (index < 0 || index >= static_cast<int>(items.size())) return items.front();
-    return items[index];
+  auto langIndex = [](const std::string& code, bool allowAuto) {
+    if (allowAuto && code == "auto") return 0;
+    int offset = allowAuto ? 1 : 0;
+    if (code == "zh") return offset;
+    if (code == "en") return offset + 1;
+    if (code == "ja") return offset + 2;
+    return 0;
   };
-  auto engineAt = [&](int id) {
-    int index = static_cast<int>(SendMessageW(GetDlgItem(static_cast<HWND>(hwnd_), id), CB_GETCURSEL, 0, 0));
+  auto engineIndex = [](const std::string& code) {
+    if (code == "local") return 1;
+    if (code == "demo") return 2;
+    return 0;
+  };
+  auto engineCode = [](int index) {
     if (index == 1) return std::string("local");
     if (index == 2) return std::string("demo");
     return std::string("deepseek");
   };
-  auto& settings = settings_.Get();
-  settings.targetLang = langAt(IdTargetLang, false);
-  settings.sourceLang = langAt(IdSourceLang, true);
-  settings.asrProvider = engineAt(IdAsrEngine);
-  settings.translateProvider = engineAt(IdTranslateEngine);
-  settings.mangaProvider = engineAt(IdMangaEngine);
-  settings.openMode = SendMessageW(GetDlgItem(static_cast<HWND>(hwnd_), IdOpenMode), BM_GETCHECK, 0, 0) == BST_CHECKED;
-  settings.openDict = SendMessageW(GetDlgItem(static_cast<HWND>(hwnd_), IdOpenDict), BM_GETCHECK, 0, 0) == BST_CHECKED;
-  settings_.Save();
-  MessageBoxW(static_cast<HWND>(hwnd_), L"设置已保存。", L"LiveSub", MB_OK | MB_ICONINFORMATION);
-#endif
-}
+  auto langCode = [](int index, bool allowAuto) {
+    if (allowAuto) {
+      if (index == 0) return std::string("auto");
+      index -= 1;
+    }
+    if (index == 1) return std::string("en");
+    if (index == 2) return std::string("ja");
+    return std::string("zh");
+  };
 
-void GuiApp::SaveKeyPage() {
-#ifdef _WIN32
-  HWND provider = GetDlgItem(static_cast<HWND>(hwnd_), IdKeyProvider);
-  int index = static_cast<int>(SendMessageW(provider, CB_GETCURSEL, 0, 0));
-  wchar_t name[32] = {};
-  SendMessageW(provider, CB_GETLBTEXT, index, reinterpret_cast<LPARAM>(name));
-  keys_.SetKey(WideToUtf8(name), ReadControlText(IdKeyValue));
-  keys_.Save();
-  SetControlText(IdKeyValue, "");
-  MessageBoxW(static_cast<HWND>(hwnd_), L"密钥已保存到本机。", L"LiveSub", MB_OK | MB_ICONINFORMATION);
-#endif
-}
+  const auto& current = settings_.Get();
+  targetCombo->setCurrentIndex(langIndex(current.targetLang, false));
+  sourceCombo->setCurrentIndex(langIndex(current.sourceLang, true));
+  asrCombo->setCurrentIndex(engineIndex(current.asrProvider));
+  translateCombo->setCurrentIndex(engineIndex(current.translateProvider));
+  mangaCombo->setCurrentIndex(engineIndex(current.mangaProvider));
+  openModeBox->setChecked(current.openMode);
+  openDictBox->setChecked(current.openDict);
 
-void GuiApp::RunTranslatePage() {
-  std::string text = ReadControlText(IdTranslateInput);
-  if (text.empty()) {
-    return;
-  }
-  auto cue = engine_.TranslateText(text, settings_.Get().sourceLang);
-  SetControlText(IdTranslateResult, cue.translatedText);
-}
+  auto saveEngine = [&]() {
+    auto& settings = settings_.Get();
+    settings.targetLang = langCode(targetCombo->currentIndex(), false);
+    settings.sourceLang = langCode(sourceCombo->currentIndex(), true);
+    settings.asrProvider = engineCode(asrCombo->currentIndex());
+    settings.translateProvider = engineCode(translateCombo->currentIndex());
+    settings.mangaProvider = engineCode(mangaCombo->currentIndex());
+    settings.openMode = openModeBox->isChecked();
+    settings.openDict = openDictBox->isChecked();
+    settings_.Save();
+  };
+  QObject::connect(targetCombo, &QComboBox::currentIndexChanged, &window, saveEngine);
+  QObject::connect(sourceCombo, &QComboBox::currentIndexChanged, &window, saveEngine);
+  QObject::connect(asrCombo, &QComboBox::currentIndexChanged, &window, saveEngine);
+  QObject::connect(translateCombo, &QComboBox::currentIndexChanged, &window, [&](int index) {
+    if (engineCode(index) == "deepseek") {
+      openModeBox->setChecked(false);
+    }
+    saveEngine();
+  });
+  QObject::connect(mangaCombo, &QComboBox::currentIndexChanged, &window, saveEngine);
+  QObject::connect(openModeBox, &QCheckBox::toggled, &window, saveEngine);
+  QObject::connect(openDictBox, &QCheckBox::toggled, &window, saveEngine);
 
-void GuiApp::RefreshCachePage() {
-  std::string state = settings_.Get().cacheEnabled == 1 ? "已开启" : "已关闭";
-  SetControlText(IdCacheCount, "缓存字幕条数  " + std::to_string(cache_.CountCues()) + "    " + state);
-}
+  auto* keyPage = makePage();
+  auto* keyLayout = qobject_cast<QVBoxLayout*>(keyPage->layout());
+  auto* keyTitle = new QLabel("API 密钥");
+  keyTitle->setObjectName("title");
+  keyLayout->addWidget(keyTitle);
+  auto* keyHint = new QLabel("密钥只保存在这台电脑，不会发给网页。");
+  keyHint->setObjectName("hint");
+  keyLayout->addWidget(keyHint);
+  auto* keyProvider = makeCombo({"deepseek", "kimi", "gemini", "openai", "claude", "aliyun"});
+  auto* keyEdit = new QLineEdit();
+  keyEdit->setEchoMode(QLineEdit::Password);
+  keyEdit->setPlaceholderText("输入密钥");
+  keyEdit->setFixedWidth(260);
+  auto* keySave = new QPushButton("保存");
+  keyLayout->addWidget(MakeCard("服务商", "选择要填写密钥的服务。", keyProvider));
+  keyLayout->addWidget(MakeCard("密钥", keys_.HasKey("deepseek") ? "DeepSeek 已保存密钥。" : "还没有保存 DeepSeek 密钥。", keyEdit));
+  keyLayout->addWidget(keySave, 0, Qt::AlignLeft);
+  keyLayout->addStretch();
+  pages->addWidget(keyPage);
+  QObject::connect(keySave, &QPushButton::clicked, &window, [&]() {
+    keys_.SetKey(U8s(keyProvider->currentText()), U8s(keyEdit->text()));
+    keys_.Save();
+    keyEdit->clear();
+    QMessageBox::information(&window, "LiveSub", "密钥已保存到本机。");
+  });
 
-void GuiApp::RefreshReviewPage() {
-#ifdef _WIN32
-  HWND list = GetDlgItem(static_cast<HWND>(hwnd_), IdReviewList);
-  SendMessageW(list, LB_RESETCONTENT, 0, 0);
+  auto* translatePage = makePage();
+  auto* translateLayout = qobject_cast<QVBoxLayout*>(translatePage->layout());
+  auto* translateTitle = new QLabel("试译一句");
+  translateTitle->setObjectName("title");
+  translateLayout->addWidget(translateTitle);
+  auto* input = new QPlainTextEdit();
+  input->setPlaceholderText("输入要翻译的句子");
+  auto* result = new QPlainTextEdit();
+  result->setReadOnly(true);
+  result->setPlaceholderText("译文会显示在这里");
+  auto* translateButton = new QPushButton("翻译");
+  translateLayout->addWidget(input);
+  translateLayout->addWidget(translateButton, 0, Qt::AlignLeft);
+  translateLayout->addWidget(result);
+  pages->addWidget(translatePage);
+  QObject::connect(translateButton, &QPushButton::clicked, &window, [&]() {
+    QString text = input->toPlainText().trimmed();
+    if (text.isEmpty()) {
+      return;
+    }
+    translateButton->setEnabled(false);
+    translateButton->setText("正在翻译");
+    QApplication::processEvents();
+    auto cue = engine_.TranslateText(U8s(text), settings_.Get().sourceLang);
+    result->setPlainText(U8(cue.translatedText));
+    translateButton->setEnabled(true);
+    translateButton->setText("翻译");
+  });
+
+  auto* cachePage = makePage();
+  auto* cacheLayout = qobject_cast<QVBoxLayout*>(cachePage->layout());
+  auto* cacheTitle = new QLabel("缓存");
+  cacheTitle->setObjectName("title");
+  cacheLayout->addWidget(cacheTitle);
+  auto* cacheCount = new QLabel();
+  auto refreshCache = [&]() {
+    cacheCount->setText("已保存 " + QString::number(cache_.CountCues()) + " 条字幕");
+  };
+  refreshCache();
+  auto* cacheToggle = new QCheckBox("开启");
+  cacheToggle->setChecked(settings_.Get().cacheEnabled == 1);
+  auto* cacheClear = new QPushButton("清空");
+  cacheClear->setObjectName("secondary");
+  cacheLayout->addWidget(MakeCard("本地缓存", "重看同一段内容时可以复用上次结果。", cacheToggle));
+  cacheLayout->addWidget(MakeCard("缓存数量", "只统计本机保存的字幕。", cacheCount));
+  cacheLayout->addWidget(cacheClear, 0, Qt::AlignLeft);
+  cacheLayout->addStretch();
+  pages->addWidget(cachePage);
+  QObject::connect(cacheToggle, &QCheckBox::toggled, &window, [&](bool on) {
+    settings_.Get().cacheEnabled = on ? 1 : 0;
+    settings_.Save();
+  });
+  QObject::connect(cacheClear, &QPushButton::clicked, &window, [&]() {
+    cache_.ClearAll();
+    refreshCache();
+  });
+
+  auto* stylePage = makePage();
+  auto* styleLayout = qobject_cast<QVBoxLayout*>(stylePage->layout());
+  auto* styleTitle = new QLabel("字幕样式");
+  styleTitle->setObjectName("title");
+  styleLayout->addWidget(styleTitle);
+  auto* fontSize = new QLineEdit(QString::number(settings_.Get().overlay.fontSize));
+  auto* bottomOffset = new QLineEdit(QString::number(settings_.Get().overlay.bottomOffset));
+  fontSize->setFixedWidth(120);
+  bottomOffset->setFixedWidth(120);
+  styleLayout->addWidget(MakeCard("字号", "叠加字幕的文字大小。", fontSize));
+  styleLayout->addWidget(MakeCard("底部偏移", "字幕距离画面底部的距离。", bottomOffset));
+  styleLayout->addStretch();
+  pages->addWidget(stylePage);
+  auto saveStyle = [&]() {
+    settings_.Get().overlay.fontSize = fontSize->text().toInt();
+    settings_.Get().overlay.bottomOffset = bottomOffset->text().toInt();
+    settings_.Save();
+  };
+  QObject::connect(fontSize, &QLineEdit::editingFinished, &window, saveStyle);
+  QObject::connect(bottomOffset, &QLineEdit::editingFinished, &window, saveStyle);
+
+  auto* reviewPage = makePage();
+  auto* reviewLayout = qobject_cast<QVBoxLayout*>(reviewPage->layout());
+  auto* reviewTitle = new QLabel("运行复查");
+  reviewTitle->setObjectName("title");
+  reviewLayout->addWidget(reviewTitle);
+  auto* reviewList = new QListWidget();
+  auto* reviewDetail = new QPlainTextEdit();
+  reviewDetail->setReadOnly(true);
   auto recent = traceLog_.RecentTraceIds(20);
-  if (recent.empty()) {
-    SetControlText(IdReviewDetail, "还没有可复查的运行记录。");
-    return;
-  }
   for (const auto& id : recent) {
-    std::wstring line = Utf8ToWide(id);
-    SendMessageW(list, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(line.c_str()));
+    reviewList->addItem(U8(id));
   }
-#endif
-}
+  if (recent.empty()) {
+    reviewDetail->setPlainText("还没有可复查的运行记录。");
+  }
+  reviewLayout->addWidget(reviewList);
+  reviewLayout->addWidget(reviewDetail);
+  pages->addWidget(reviewPage);
+  QObject::connect(reviewList, &QListWidget::currentRowChanged, &window, [&](int row) {
+    auto ids = traceLog_.RecentTraceIds(20);
+    if (row < 0 || row >= static_cast<int>(ids.size())) {
+      return;
+    }
+    QString detail;
+    for (const auto& event : traceLog_.Load(ids[row])) {
+      detail += U8(event.stage + "  " + event.result + "  " + event.message + "\n");
+    }
+    reviewDetail->setPlainText(detail);
+  });
 
-void GuiApp::RefreshLocalPage() {
+  auto* providerPage = makePage();
+  auto* providerLayout = qobject_cast<QVBoxLayout*>(providerPage->layout());
+  auto* providerTitle = new QLabel("服务商说明");
+  providerTitle->setObjectName("title");
+  providerLayout->addWidget(providerTitle);
   HttpClient httpClient;
   ProviderHub providers(keys_, httpClient, settings_);
-  bool available = providers.LocalLlmAvailable();
-  std::string text = "接口  " + settings_.Get().localLlmUrl + "\r\n";
-  text += available ? "已检测到本机模型服务" : "未检测到本机模型服务";
-  if (available) {
-    text += "\r\n模型  " + providers.LocalLlmModel();
+  for (const auto& item : providers.ListProviders()) {
+    providerLayout->addWidget(MakeCard(U8(item.displayName), U8(item.notes), new QLabel(U8(item.costLevel))));
   }
-  SetControlText(IdLocalStatus, text);
-}
+  providerLayout->addStretch();
+  pages->addWidget(providerPage);
 
-void GuiApp::CopyToken() {
-#ifdef _WIN32
-  std::string token = ReadTextFile(JoinPath(GetAppDataDir(), "token.txt"));
-  if (!OpenClipboard(static_cast<HWND>(hwnd_))) {
-    return;
+  auto* localPage = makePage();
+  auto* localLayout = qobject_cast<QVBoxLayout*>(localPage->layout());
+  auto* localTitle = new QLabel("本地大模型");
+  localTitle->setObjectName("title");
+  localLayout->addWidget(localTitle);
+  bool localAvailable = providers.LocalLlmAvailable();
+  QString localText = localAvailable ? "已检测到本机模型服务" : "未检测到本机模型服务";
+  if (localAvailable) {
+    localText += "\n" + U8(providers.LocalLlmModel());
   }
-  EmptyClipboard();
-  std::wstring wide = Utf8ToWide(token);
-  HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, (wide.size() + 1) * sizeof(wchar_t));
-  if (memory) {
-    wchar_t* locked = static_cast<wchar_t*>(GlobalLock(memory));
-    memcpy(locked, wide.c_str(), (wide.size() + 1) * sizeof(wchar_t));
-    GlobalUnlock(memory);
-    SetClipboardData(CF_UNICODETEXT, memory);
-  }
-  CloseClipboard();
-  MessageBoxW(static_cast<HWND>(hwnd_), L"令牌已复制。", L"LiveSub", MB_OK | MB_ICONINFORMATION);
-#endif
-}
+  auto* useDeepSeek = new QPushButton("改用 DeepSeek");
+  auto* useLocal = new QPushButton("改用本地大模型");
+  useLocal->setObjectName("secondary");
+  localLayout->addWidget(MakeCard("本机模型", "本地大模型是可选项，默认不安装。<br>" + U8(settings_.Get().localLlmUrl), new QLabel(localText)));
+  localLayout->addWidget(useDeepSeek, 0, Qt::AlignLeft);
+  localLayout->addWidget(useLocal, 0, Qt::AlignLeft);
+  localLayout->addStretch();
+  pages->addWidget(localPage);
+  QObject::connect(useDeepSeek, &QPushButton::clicked, &window, [&]() {
+    settings_.Get().translateProvider = "deepseek";
+    settings_.Get().mangaProvider = "deepseek";
+    settings_.Get().openMode = false;
+    settings_.Save();
+    translateCombo->setCurrentIndex(0);
+    mangaCombo->setCurrentIndex(0);
+    openModeBox->setChecked(false);
+  });
+  QObject::connect(useLocal, &QPushButton::clicked, &window, [&]() {
+    if (!providers.LocalLlmAvailable()) {
+      QMessageBox::information(&window, "LiveSub", "还没有检测到本地大模型。");
+      return;
+    }
+    settings_.Get().translateProvider = "local";
+    settings_.Get().mangaProvider = "local";
+    settings_.Save();
+  });
 
-void GuiApp::OpenExtensionFolder() {
-#ifdef _WIN32
-  std::wstring path = Utf8ToWide(ExtensionDir());
-  ShellExecuteW(static_cast<HWND>(hwnd_), L"open", path.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-#endif
-}
+  QObject::connect(nav, &QListWidget::currentRowChanged, &window, [&](int row) {
+    pages->setCurrentIndex(row);
+    for (int index = 0; index < nav->count(); ++index) {
+      nav->item(index)->setForeground(index == row ? QColor(Qt::white) : QColor("#1c2128"));
+    }
+  });
+  QObject::connect(copyButton, &QPushButton::clicked, &window, [&]() {
+    QApplication::clipboard()->setText(U8(ReadTextFile(JoinPath(GetAppDataDir(), "token.txt"))));
+    QMessageBox::information(&window, "LiveSub", "令牌已复制。");
+  });
+  QObject::connect(openButton, &QPushButton::clicked, &window, [&]() {
+    QDesktopServices::openUrl(QUrl::fromLocalFile(ExtensionDir()));
+  });
 
-long long __stdcall GuiApp::WindowProc(void* hwnd, unsigned int message, unsigned long long wParam, long long lParam) {
-#ifdef _WIN32
-  if (message == WM_NCCREATE) {
-    auto* create = reinterpret_cast<CREATESTRUCTW*>(lParam);
-    SetWindowLongPtrW(static_cast<HWND>(hwnd), GWLP_USERDATA, reinterpret_cast<LONG_PTR>(create->lpCreateParams));
-  }
-  auto* app = reinterpret_cast<GuiApp*>(GetWindowLongPtrW(static_cast<HWND>(hwnd), GWLP_USERDATA));
-  if (app) {
-    return app->HandleMessage(hwnd, message, wParam, lParam);
-  }
-  return DefWindowProcW(static_cast<HWND>(hwnd), message, static_cast<WPARAM>(wParam), static_cast<LPARAM>(lParam));
-#else
-  return 0;
-#endif
-}
-
-long long GuiApp::HandleMessage(void* hwnd, unsigned int message, unsigned long long wParam, long long lParam) {
-#ifdef _WIN32
-  HWND window = static_cast<HWND>(hwnd);
-  if (message == WM_CREATE) {
-    hwnd_ = window;
-    CreateControls(window);
-    return 0;
-  }
-  if (message == WM_COMMAND) {
-    int id = LOWORD(wParam);
-    int code = HIWORD(wParam);
-    if (id == IdNav && code == LBN_SELCHANGE) {
-      int selected = static_cast<int>(SendMessageW(static_cast<HWND>(nav_), LB_GETCURSEL, 0, 0));
-      if (selected >= 0) ShowPage(selected);
-      return 0;
-    }
-    if (id == IdHomeCopy) CopyToken();
-    if (id == IdHomeOpenExt) OpenExtensionFolder();
-    if (id == IdEngineSave) SaveEnginePage();
-    if (id == IdKeySave) SaveKeyPage();
-    if (id == IdKeyClear) {
-      SetControlText(IdKeyValue, "");
-      SaveKeyPage();
-    }
-    if (id == IdTranslateButton) RunTranslatePage();
-    if (id == IdCacheOn) {
-      settings_.Get().cacheEnabled = 1;
-      settings_.Save();
-      RefreshCachePage();
-    }
-    if (id == IdCacheOff) {
-      settings_.Get().cacheEnabled = 0;
-      settings_.Save();
-      RefreshCachePage();
-    }
-    if (id == IdCacheClear) {
-      cache_.ClearAll();
-      RefreshCachePage();
-    }
-    if (id == IdStyleSave) {
-      settings_.Get().overlay.fontSize = std::atoi(ReadControlText(IdStyleSize).c_str());
-      settings_.Get().overlay.bottomOffset = std::atoi(ReadControlText(IdStyleBottom).c_str());
-      settings_.Save();
-      MessageBoxW(window, L"字幕样式已保存。", L"LiveSub", MB_OK | MB_ICONINFORMATION);
-    }
-    if (id == IdReviewList && code == LBN_SELCHANGE) {
-      int selected = static_cast<int>(SendMessageW(GetDlgItem(window, IdReviewList), LB_GETCURSEL, 0, 0));
-      auto recent = traceLog_.RecentTraceIds(20);
-      if (selected >= 0 && selected < static_cast<int>(recent.size())) {
-        std::string detail;
-        for (const auto& event : traceLog_.Load(recent[selected])) {
-          detail += event.stage + "  " + event.result + "  " + event.message + "\r\n";
-        }
-        SetControlText(IdReviewDetail, detail);
-      }
-    }
-    if (id == IdLocalDeepSeek) {
-      settings_.Get().translateProvider = "deepseek";
-      settings_.Get().mangaProvider = "deepseek";
-      settings_.Get().openMode = false;
-      settings_.Save();
-      RefreshLocalPage();
-    }
-    if (id == IdLocalUse) {
-      HttpClient httpClient;
-      ProviderHub providers(keys_, httpClient, settings_);
-      if (!providers.LocalLlmAvailable()) {
-        MessageBoxW(window, L"还没有检测到本地大模型。", L"LiveSub", MB_OK | MB_ICONINFORMATION);
-      } else {
-        settings_.Get().translateProvider = "local";
-        settings_.Get().mangaProvider = "local";
-        settings_.Save();
-        RefreshLocalPage();
-      }
-    }
-    return 0;
-  }
-  if (message == WM_CTLCOLORSTATIC || message == WM_CTLCOLORLISTBOX || message == WM_CTLCOLOREDIT || message == WM_CTLCOLORBTN) {
-    HDC dc = reinterpret_cast<HDC>(wParam);
-    SetBkColor(dc, RGB(255, 255, 255));
-    SetTextColor(dc, RGB(28, 33, 40));
-    static HBRUSH brush = CreateSolidBrush(RGB(255, 255, 255));
-    return reinterpret_cast<long long>(brush);
-  }
-  if (message == WM_DESTROY) {
-    PostQuitMessage(0);
-    return 0;
-  }
-  return DefWindowProcW(window, message, static_cast<WPARAM>(wParam), static_cast<LPARAM>(lParam));
-#else
-  return 0;
-#endif
-}
-
-int GuiApp::Run() {
-#ifdef _WIN32
-  INITCOMMONCONTROLSEX controls;
-  controls.dwSize = sizeof(controls);
-  controls.dwICC = ICC_STANDARD_CLASSES;
-  InitCommonControlsEx(&controls);
-
-  WNDCLASSW windowClass = {};
-  windowClass.lpfnWndProc = reinterpret_cast<WNDPROC>(WindowProc);
-  windowClass.hInstance = GetModuleHandleW(nullptr);
-  windowClass.lpszClassName = L"LiveSubGuiWindow";
-  windowClass.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
-  windowClass.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
-  windowClass.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1));
-  RegisterClassW(&windowClass);
-
-  HWND window = CreateWindowExW(
-      0,
-      L"LiveSubGuiWindow",
-      L"LiveSub",
-      WS_OVERLAPPEDWINDOW,
-      CW_USEDEFAULT,
-      CW_USEDEFAULT,
-      980,
-      680,
-      nullptr,
-      nullptr,
-      GetModuleHandleW(nullptr),
-      this);
-  if (!window) {
-    return 1;
-  }
-  hwnd_ = window;
-  ShowWindow(window, SW_SHOW);
-  UpdateWindow(window);
-  ShowWindow(GetConsoleWindow(), SW_HIDE);
-
-  MSG message;
-  while (GetMessageW(&message, nullptr, 0, 0) > 0) {
-    TranslateMessage(&message);
-    DispatchMessageW(&message);
-  }
-  if (font_) DeleteObject(static_cast<HFONT>(font_));
-  if (titleFont_) DeleteObject(static_cast<HFONT>(titleFont_));
-  return 0;
-#else
-  return 1;
-#endif
+  rootLayout->addWidget(nav);
+  rootLayout->addWidget(pageLayoutHost, 1);
+  window.setCentralWidget(root);
+  window.show();
+  return app.exec();
 }
