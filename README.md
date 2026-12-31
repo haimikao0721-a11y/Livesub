@@ -45,7 +45,7 @@ powershell -File scripts/build-installer.ps1
 生成的程序是 `build/LiveSub.exe` 或 `build/native/LiveSub.exe`。安装包是 `dist/LiveSub-0.0.1-beta-Setup.exe`。
 
 ### tag5: 使用
-- tag1: 启动 `LiveSub.exe`，在 TUI 里选择是否开启缓存，并填写 API 密钥
+- tag1: 启动 `LiveSub.exe`，在窗口里选择语言和引擎，并在云端模型服务里填写 API 密钥
 - tag2: 打开 Chrome / Edge，加载 `extension/` 目录
 - tag3: 在插件弹窗里填入本机端口和令牌。令牌位于 `%APPDATA%\LiveSub\token.txt`
 - tag4: 打开视频或漫画页，按 `Alt+S` 或点击页面按钮开始
@@ -101,7 +101,7 @@ powershell -File scripts/build-installer.ps1
 The output is `build/LiveSub.exe` or `build/native/LiveSub.exe`. The installer is `dist/LiveSub-0.0.1-beta-Setup.exe`.
 
 ### tag5: Usage
-- tag1: Start `LiveSub.exe`, choose whether to enable cache in the TUI, and fill in API keys
+- tag1: Start `LiveSub.exe`, choose language and engine in the window, and fill in API keys under cloud model services
 - tag2: Open Chrome / Edge and load the `extension/` directory
 - tag3: Enter the local port and token in the extension popup. The token is in `%APPDATA%\LiveSub\token.txt`
 - tag4: Open a video or manga page, then press `Alt+S` or click the page button
