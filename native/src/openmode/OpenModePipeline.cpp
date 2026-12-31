@@ -370,6 +370,39 @@ ProviderResult OpenModePipeline::ReadManga(const VisionRequest& request, bool us
   return result;
 }
 
+std::vector<std::string> OpenModePipeline::TranslateBatch(
+    const std::vector<std::string>& texts,
+    const std::string& sourceLang,
+    const std::string& targetLang,
+    bool useDict) {
+  std::vector<std::string> translated = texts;
+  json payload = {
+      {"action", "translateBatch"},
+      {"texts", texts},
+      {"sourceLang", sourceLang},
+      {"targetLang", targetLang},
+      {"useDict", useDict},
+  };
+  try {
+    json body = json::parse(CallWorker(payload.dump()));
+    if (!body.value("ok", false) || !body.contains("texts") || !body["texts"].is_array()) {
+      return translated;
+    }
+    translated.clear();
+    for (size_t index = 0; index < texts.size(); ++index) {
+      if (index < body["texts"].size() && body["texts"][index].is_string()) {
+        std::string text = body["texts"][index].get<std::string>();
+        translated.push_back(text.empty() ? texts[index] : text);
+      } else {
+        translated.push_back(texts[index]);
+      }
+    }
+  } catch (...) {
+    return texts;
+  }
+  return translated;
+}
+
 ProviderResult OpenModePipeline::Translate(const TranslateRequest& request, bool useDict) {
   ProviderResult result;
   json payload = {

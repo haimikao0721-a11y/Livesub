@@ -58,6 +58,3 @@ function ShowSubtitle(result) {
   }, 8000);
 }
 
-function ClearMangaCovers() {
-  document.querySelectorAll(".livesub-manga-cover").forEach((node) => node.remove());
-}

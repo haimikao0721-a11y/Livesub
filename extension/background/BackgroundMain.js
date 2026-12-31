@@ -9,6 +9,7 @@ let mediaStream = null;
 let recorder = null;
 let chunkStart = 0;
 let mediaClock = { mediaKey: "", mediaUrl: "", currentMs: 0 };
+let captureStarted = false;
 
 async function LoadSession() {
   const stored = await chrome.storage.local.get(["livesubEnabled", "livesubCaptureTabId", "bilingual", "targetLang"]);
@@ -76,21 +77,73 @@ async function SendRuntimeMessage(payload) {
   return null;
 }
 
+function BytesToBase64(bytes) {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(index, index + chunk));
+  }
+  return btoa(binary);
+}
+
+async function EnsureTabScripts(tabId) {
+  try {
+    const ping = await chrome.tabs.sendMessage(tabId, { type: "Ping" });
+    if (ping && ping.ok) {
+      return true;
+    }
+  } catch (error) {
+    // The page may have been opened before the extension was loaded.
+  }
+  try {
+    await chrome.scripting.insertCSS({
+      target: { tabId },
+      files: ["content/OverlayStyle.css"],
+    });
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      files: [
+        "content/OverlayUi.js",
+        "content/MangaOverlay.js",
+        "content/PageTextReplace.js",
+        "content/MediaPipeline.js",
+        "content/ContentMain.js",
+      ],
+    });
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+
 async function SendTabMessage(tabId, payload) {
   try {
     return await chrome.tabs.sendMessage(tabId, payload);
   } catch (error) {
-    return null;
+    const ready = await EnsureTabScripts(tabId);
+    if (!ready) {
+      return null;
+    }
+    try {
+      return await chrome.tabs.sendMessage(tabId, payload);
+    } catch (retryError) {
+      return null;
+    }
   }
 }
 
 async function StartCapture(tabId) {
+  if (captureStarted) {
+    return;
+  }
   await EnsureOffscreen();
   const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId });
   await SendRuntimeMessage({ type: "StartOffscreen", streamId });
+  captureStarted = true;
 }
 
 async function StopCapture() {
+  captureStarted = false;
   await SendRuntimeMessage({ type: "StopOffscreen" });
 }
 
@@ -102,10 +155,12 @@ async function ToggleForActiveTab() {
   enabled = !enabled;
   captureTabId = enabled ? tab.id : 0;
   await chrome.storage.local.set({ livesubEnabled: enabled, livesubCaptureTabId: captureTabId });
-  await SendTabMessage(tab.id, { type: "SetEnabled", enabled, bilingual, targetLang });
+  const tabState = await SendTabMessage(tab.id, { type: "SetEnabled", enabled, bilingual, targetLang });
   if (enabled) {
     chunkStart = 0;
-    await StartCapture(tab.id);
+    if (tabState && tabState.hasMedia) {
+      await StartCapture(tab.id);
+    }
   } else {
     await StopCapture();
     await SendTabMessage(tab.id, { type: "ClearOverlay" });
@@ -326,13 +381,47 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sendResponse(result);
       return;
     }
+    if (message.type === "FetchImage") {
+      try {
+        const imageResponse = await fetch(message.url);
+        if (!imageResponse.ok) {
+          sendResponse({ ok: false });
+          return;
+        }
+        const buffer = await imageResponse.arrayBuffer();
+        if (buffer.byteLength === 0 || buffer.byteLength > 8 * 1024 * 1024) {
+          sendResponse({ ok: false });
+          return;
+        }
+        sendResponse({
+          ok: true,
+          mimeType: imageResponse.headers.get("content-type") || "image/jpeg",
+          imageBase64: BytesToBase64(new Uint8Array(buffer)),
+        });
+      } catch (error) {
+        sendResponse({ ok: false });
+      }
+      return;
+    }
+    if (message.type === "MediaAppeared") {
+      await LoadSession();
+      if (enabled && sender.tab && sender.tab.id) {
+        captureTabId = sender.tab.id;
+        await chrome.storage.local.set({ livesubCaptureTabId: captureTabId });
+        await StartCapture(captureTabId);
+      }
+      sendResponse({ ok: true });
+      return;
+    }
     if (message.type === "ReplacePageText") {
       await LoadRuntime();
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (tab && tab.id) {
-        await SendTabMessage(tab.id, { type: "ReplacePageText" });
+      if (!tab || !tab.id) {
+        sendResponse({ ok: false, notice: "没有找到当前页面。" });
+        return;
       }
-      sendResponse({ ok: true });
+      const result = await SendTabMessage(tab.id, { type: "ReplacePageText" });
+      sendResponse(result || { ok: false, notice: "当前页面没有接上 LiveSub，请刷新后再试。" });
       return;
     }
     if (message.type === "RestorePageText") {

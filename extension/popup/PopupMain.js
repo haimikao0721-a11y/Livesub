@@ -60,7 +60,10 @@ document.getElementById("engineSelect").addEventListener("change", async (event)
 });
 
 document.getElementById("replacePageBtn").addEventListener("click", async () => {
-  await chrome.runtime.sendMessage({ type: "ReplacePageText" });
+  const status = document.getElementById("status");
+  status.textContent = "正在替换网页文字...";
+  const result = await chrome.runtime.sendMessage({ type: "ReplacePageText" });
+  status.textContent = (result && result.notice) || (result && result.ok ? "网页文字已替换" : "网页文字替换没有完成。");
 });
 
 document.getElementById("restorePageBtn").addEventListener("click", async () => {
