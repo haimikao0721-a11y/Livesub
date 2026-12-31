@@ -49,7 +49,7 @@ async function EnsureOffscreen() {
     return;
   }
   await chrome.offscreen.createDocument({
-    url: "offscreen.html",
+    url: "offscreen/OffscreenView.html",
     reasons: ["USER_MEDIA"],
     justification: "Capture tab audio for live subtitles",
   });

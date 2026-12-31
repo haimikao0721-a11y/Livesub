@@ -1,0 +1,32 @@
+#pragma once
+
+#include "HttpClient.h"
+#include "KeyStore.h"
+#include "Providers.h"
+
+#include <string>
+
+std::string LangName(const std::string& code);
+ProviderResult DemoAsr(const AsrRequest& request);
+ProviderResult DemoTranslate(const TranslateRequest& request);
+ProviderResult DemoManga(const VisionRequest& request);
+ProviderResult LocalAsr(bool available, const AsrRequest& request);
+ProviderResult LocalTranslate(const TranslateRequest& request);
+ProviderResult LocalManga(bool available, const VisionRequest& request);
+ProviderResult OpenAiCompatTranslate(
+    HttpClient& httpClient,
+    const std::string& url,
+    const std::string& apiKey,
+    const std::string& model,
+    const TranslateRequest& request);
+ProviderResult OpenAiCompatVision(
+    HttpClient& httpClient,
+    const std::string& url,
+    const std::string& apiKey,
+    const std::string& model,
+    const VisionRequest& request);
+ProviderResult ClaudeTranslate(HttpClient& httpClient, KeyStore& keyStore, const TranslateRequest& request);
+ProviderResult ClaudeVision(HttpClient& httpClient, KeyStore& keyStore, const VisionRequest& request);
+ProviderResult GeminiTranslate(HttpClient& httpClient, KeyStore& keyStore, const TranslateRequest& request);
+ProviderResult GeminiVision(HttpClient& httpClient, KeyStore& keyStore, const VisionRequest& request);
+ProviderResult DeepSeekAsr(HttpClient& httpClient, KeyStore& keyStore, const AsrRequest& request);
