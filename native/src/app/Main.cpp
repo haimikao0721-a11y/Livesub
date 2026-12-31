@@ -9,6 +9,7 @@
 #include "Providers.h"
 #include "SettingsStore.h"
 #include "TraceLog.h"
+#include "GuiApp.h"
 #include "TuiApp.h"
 
 #include <chrono>
@@ -80,8 +81,19 @@ int main(int argc, char** argv) {
       std::this_thread::sleep_for(std::chrono::seconds(1));
     }
   } else {
-    TuiApp tui(settings, keys, cache, engine, server, traceLog);
-    tui.Run();
+    bool useTui = false;
+    for (int i = 1; i < argc; i++) {
+      if (std::string(argv[i]) == "--tui") {
+        useTui = true;
+      }
+    }
+    if (useTui) {
+      TuiApp tui(settings, keys, cache, engine, server, traceLog);
+      tui.Run();
+    } else {
+      GuiApp gui(settings, keys, cache, engine, server, traceLog);
+      gui.Run();
+    }
   }
 
   server.Stop();
