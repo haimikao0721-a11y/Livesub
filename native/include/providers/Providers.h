@@ -47,26 +47,4 @@ class ProviderHub {
  private:
   KeyStore& keyStore_;
   HttpClient& httpClient_;
-
-  ProviderResult DemoAsr(const AsrRequest& request) const;
-  ProviderResult DemoTranslate(const TranslateRequest& request) const;
-  ProviderResult DemoManga(const VisionRequest& request) const;
-  ProviderResult OpenAiCompatTranslate(
-      const std::string& url,
-      const std::string& apiKey,
-      const std::string& model,
-      const TranslateRequest& request) const;
-  ProviderResult OpenAiCompatVision(
-      const std::string& url,
-      const std::string& apiKey,
-      const std::string& model,
-      const VisionRequest& request) const;
-  ProviderResult ClaudeTranslate(const TranslateRequest& request) const;
-  ProviderResult ClaudeVision(const VisionRequest& request) const;
-  ProviderResult GeminiTranslate(const TranslateRequest& request) const;
-  ProviderResult GeminiVision(const VisionRequest& request) const;
-  ProviderResult DeepSeekAsr(const AsrRequest& request) const;
-  ProviderResult LocalAsr(const AsrRequest& request) const;
-  ProviderResult LocalTranslate(const TranslateRequest& request) const;
-  ProviderResult LocalManga(const VisionRequest& request) const;
 };
