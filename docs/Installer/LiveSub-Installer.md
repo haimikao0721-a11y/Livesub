@@ -1,0 +1,55 @@
+# Installer/LiveSub-Installer
+
+本文说明 LiveSub 轻量安装包。文档先中文后英文。
+
+## 中文
+
+### tag1: 目标
+- tag1: 安装包尽量轻量，不打包 Python 模型、本地大模型和 PyTorch
+- tag2: 安装时可以选择安装位置
+- tag3: 安装时可以选择首选语言：中文、英语、日语
+- tag4: 首选语言会写入 `uiLang`，并作为默认目标语言
+
+### tag2: 生成
+- tag1: 先运行 `scripts/build.ps1`
+- tag2: 再运行 `scripts/build-installer.ps1`
+- tag3: 生成文件是 `dist/LiveSub-Setup.exe`
+
+### tag3: 安装内容
+- tag1: `LiveSub.exe` 和运行库
+- tag2: `extension/` 浏览器插件
+- tag3: `helpers/` 轻量宽松模式脚本和词典
+- tag4: 开始菜单快捷方式
+
+### tag4: 使用
+- tag1: 运行安装包，选择位置和语言
+- tag2: 启动安装目录中的 `LiveSub.exe`
+- tag3: 在浏览器加载安装目录中的 `extension/`
+- tag4: 静默安装可用 `setup-livesub.ps1 -Silent -InstallDir <path> -UiLang zh`
+
+## English
+
+This document describes the lightweight LiveSub installer. Chinese comes first, then English.
+
+### tag1: Goals
+- tag1: Keep the package small and do not bundle Python models, a local large model, or PyTorch
+- tag2: The installer lets the user choose the install location
+- tag3: The installer lets the user choose a preferred language: Chinese, English, or Japanese
+- tag4: The preferred language is saved as `uiLang` and used as the default target language
+
+### tag2: Build
+- tag1: Run `scripts/build.ps1` first
+- tag2: Then run `scripts/build-installer.ps1`
+- tag3: The output file is `dist/LiveSub-Setup.exe`
+
+### tag3: Installed content
+- tag1: `LiveSub.exe` and runtime libraries
+- tag2: The `extension/` browser extension
+- tag3: Lightweight open-mode helpers and dictionary in `helpers/`
+- tag4: A Start menu shortcut
+
+### tag4: Usage
+- tag1: Run the installer, then choose location and language
+- tag2: Start `LiveSub.exe` from the install folder
+- tag3: Load `extension/` from the install folder in the browser
+- tag4: Silent install can use `setup-livesub.ps1 -Silent -InstallDir <path> -UiLang zh`

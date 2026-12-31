@@ -17,6 +17,7 @@ struct AppSettings {
   int listenPort = 17890;
   std::string sourceLang = "auto";
   std::string targetLang = "zh";
+  std::string uiLang = "zh";
   std::string asrProvider = "deepseek";
   std::string translateProvider = "deepseek";
   std::string mangaProvider = "deepseek";
