@@ -7,8 +7,8 @@
 
 using nlohmann::json;
 
-static const char* BUILTIN_CODES[] = {"zh", "en", "ja", "ko", "es", "fr", "de"};
-static const int BUILTIN_COUNT = 7;
+static const char* BUILTIN_CODES[] = {"zh", "en", "ja", "ko", "es", "fr", "de", "ru"};
+static const int BUILTIN_COUNT = 8;
 
 static std::string FileStem(const std::string& path) {
   return std::filesystem::path(path).stem().string();
@@ -37,6 +37,7 @@ void LanguageStore::LoadBuiltIn() {
   packs_["es"] = {"es", "Español"};
   packs_["fr"] = {"fr", "Français"};
   packs_["de"] = {"de", "Deutsch"};
+  packs_["ru"] = {"ru", "Русский"};
 }
 
 void LanguageStore::LoadFile(const std::string& path) {

@@ -67,6 +67,7 @@ std::string DetectLangHint(const std::string& text) {
   int cjk = 0;
   int kana = 0;
   int hangul = 0;
+  int cyrillic = 0;
   int latin = 0;
   for (unsigned char ch : text) {
     if (ch < 0x80) {
@@ -79,6 +80,14 @@ std::string DetectLangHint(const std::string& text) {
     unsigned char ch = static_cast<unsigned char>(text[i]);
     if (ch < 0x80) {
       i += 1;
+      continue;
+    }
+    if ((ch & 0xE0) == 0xC0 && i + 1 < text.size()) {
+      unsigned int code = ((ch & 0x1F) << 6) | (static_cast<unsigned char>(text[i + 1]) & 0x3F);
+      if (code >= 0x0400 && code <= 0x04FF) {
+        cyrillic += 1;
+      }
+      i += 2;
       continue;
     }
     if ((ch & 0xF0) == 0xE0 && i + 2 < text.size()) {
@@ -102,6 +111,9 @@ std::string DetectLangHint(const std::string& text) {
   }
   if (hangul > 0) {
     return "ko";
+  }
+  if (cyrillic > latin) {
+    return "ru";
   }
   if (cjk > latin) {
     return "zh";

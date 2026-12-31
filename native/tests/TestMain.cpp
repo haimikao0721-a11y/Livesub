@@ -40,7 +40,7 @@ int main() {
   settings.Get().uiLang = "zh";
   settings.Save();
   LoadSharedLanguages("zh");
-  Expect(SharedLanguages().ListPacks().size() >= 7, "seven language packs");
+  Expect(SharedLanguages().ListPacks().size() >= 8, "eight language packs");
   Expect(SharedLanguages().Text("navHome") == "首页", "chinese pack text");
   LoadSharedLanguages("ko");
   Expect(SharedLanguages().UiLang() == "ko" && SharedLanguages().Text("navHome") == "홈", "korean pack text");
@@ -53,6 +53,9 @@ int main() {
   LoadSharedLanguages("it");
   Expect(SharedLanguages().HasPack("it") && SharedLanguages().Text("navHome") == "Inizio", "inserted language pack");
   Expect(DetectLangHint("안녕하세요") == "ko", "detect korean");
+  LoadSharedLanguages("ru");
+  Expect(SharedLanguages().UiLang() == "ru" && SharedLanguages().Text("navHome") == "Главная", "russian pack text");
+  Expect(DetectLangHint("Привет") == "ru", "detect russian");
   LoadSharedLanguages("zh");
   settings.Get().uiLang = "zh";
   settings.Save();

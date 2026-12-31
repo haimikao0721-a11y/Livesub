@@ -7,7 +7,7 @@
 ### tag1: 目标
 - tag1: 安装包尽量轻量，不打包 Python 模型、本地大模型和 PyTorch
 - tag2: 安装时可以选择安装位置
-- tag3: 安装时可以选择首选语言：中文、英语、日语、韩语、西班牙语、法语、德语
+- tag3: 安装时可以选择首选语言：中文、英语、日语、韩语、西班牙语、法语、德语、俄语
 - tag4: 首选语言会写入 `uiLang`，并作为默认目标语言
 
 ### tag2: 生成
@@ -35,7 +35,7 @@ This document describes the lightweight LiveSub installer. Chinese comes first, 
 ### tag1: Goals
 - tag1: Keep the package small and do not bundle Python models, a local large model, or PyTorch
 - tag2: The installer lets the user choose the install location
-- tag3: The installer lets the user choose a preferred language: Chinese, English, Japanese, Korean, Spanish, French, or German
+- tag3: The installer lets the user choose a preferred language: Chinese, English, Japanese, Korean, Spanish, French, German, or Russian
 - tag4: The preferred language is saved as `uiLang` and used as the default target language
 
 ### tag2: Build
