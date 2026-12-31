@@ -6,14 +6,18 @@ chrome.runtime.onMessage.addListener((message) => {
     toggleBtn.textContent = enabled ? "LiveSub 开" : "LiveSub";
     if (enabled) {
       ProcessManga();
+      StartMediaPipeline();
     } else {
       subtitleLayer.textContent = "";
       ClearMangaCovers();
+      StopMediaPipeline();
     }
   }
   if (message.type === "SubtitleResult") {
     bilingual = !!message.bilingual;
-    ShowSubtitle(message.result);
+    if (!HasCaptionTrack()) {
+      ShowSubtitle(message.result);
+    }
   }
   if (message.type === "ClearOverlay") {
     subtitleLayer.textContent = "";
@@ -42,4 +46,5 @@ chrome.runtime.sendMessage({ type: "GetState" }, (state) => {
   enabled = true;
   bilingual = !!state.bilingual;
   toggleBtn.textContent = "LiveSub 开";
+  StartMediaPipeline();
 });

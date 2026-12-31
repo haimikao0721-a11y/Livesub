@@ -155,11 +155,53 @@ function StopOffscreen() {
   sampleCount = 0;
 }
 
-chrome.runtime.onMessage.addListener((message) => {
+async function PrefetchMedia(message) {
+  if (!message || !message.mediaBase64) {
+    return { ok: false };
+  }
+  const binary = atob(message.mediaBase64);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  const audioContextForPrefetch = new AudioContext({ sampleRate: 16000 });
+  try {
+    const decoded = await audioContextForPrefetch.decodeAudioData(bytes.buffer.slice(0));
+    const mono = decoded.numberOfChannels > 1 ? MixMono(decoded) : decoded.getChannelData(0);
+    const samples = Resample(mono, decoded.sampleRate, 16000);
+    const sliceSize = 16000 * 8;
+    for (let offset = 0; offset < samples.length; offset += sliceSize) {
+      const part = samples.subarray(offset, Math.min(samples.length, offset + sliceSize));
+      if (!HasSpeech(part)) {
+        continue;
+      }
+      await chrome.runtime.sendMessage({
+        type: "AudioChunk",
+        prefetch: true,
+        mediaUrl: message.mediaUrl,
+        mediaKey: message.mediaKey,
+        startMs: Math.round((offset / 16000) * 1000),
+        endMs: Math.round((Math.min(samples.length, offset + sliceSize) / 16000) * 1000),
+        wavBase64: EncodeWav(part, 16000),
+      });
+    }
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, notice: "当前媒体无法直接拆出音轨，已改用页内采集。" };
+  } finally {
+    await audioContextForPrefetch.close();
+  }
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === "StartOffscreen") {
     StartOffscreen(message.streamId);
   }
   if (message.type === "StopOffscreen") {
     StopOffscreen();
+  }
+  if (message.type === "PrefetchMedia") {
+    PrefetchMedia(message).then((result) => sendResponse(result));
+    return true;
   }
 });

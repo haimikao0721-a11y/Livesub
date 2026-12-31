@@ -8,6 +8,7 @@ let captureTabId = 0;
 let mediaStream = null;
 let recorder = null;
 let chunkStart = 0;
+let mediaClock = { mediaKey: "", mediaUrl: "", currentMs: 0 };
 
 async function LoadSession() {
   const stored = await chrome.storage.local.get(["livesubEnabled", "livesubCaptureTabId", "bilingual", "targetLang"]);
@@ -212,7 +213,19 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
       await LoadRuntime();
       let mediaUrl = message.mediaUrl;
-      if (captureTabId) {
+      let mediaKey = message.mediaKey || "";
+      let startMs = message.startMs;
+      let endMs = message.endMs;
+      if (message.prefetch) {
+        mediaUrl = message.mediaUrl || mediaClock.mediaUrl || mediaUrl;
+        mediaKey = message.mediaKey || mediaClock.mediaKey || mediaUrl;
+      } else if (mediaClock.mediaKey) {
+        mediaUrl = mediaClock.mediaUrl || mediaClock.mediaKey;
+        mediaKey = mediaClock.mediaKey;
+        const durationMs = Math.max(0, (message.endMs || 0) - (message.startMs || 0));
+        endMs = mediaClock.currentMs;
+        startMs = Math.max(0, endMs - durationMs);
+      } else if (captureTabId) {
         try {
           const captureTab = await chrome.tabs.get(captureTabId);
           mediaUrl = captureTab.url || mediaUrl;
@@ -222,8 +235,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
       const result = await Api("/v1/video/chunk", {
         mediaUrl,
-        startMs: message.startMs,
-        endMs: message.endMs,
+        mediaKey: mediaKey || mediaUrl,
+        startMs,
+        endMs,
         wavBase64: message.wavBase64,
         preferCache: true,
       });
@@ -231,6 +245,76 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         await SendTabMessage(captureTabId, { type: "SubtitleResult", result, bilingual });
       }
       sendResponse(result);
+      return;
+    }
+    if (message.type === "MediaClock") {
+      mediaClock = {
+        mediaKey: message.mediaKey || message.mediaUrl || "",
+        mediaUrl: message.mediaUrl || "",
+        currentMs: message.currentMs || 0,
+      };
+      sendResponse({ ok: true });
+      return;
+    }
+    if (message.type === "TranslateCaptions") {
+      await LoadRuntime();
+      const result = await Api("/v1/video/captions", {
+        mediaUrl: message.mediaUrl,
+        mediaKey: message.mediaKey,
+        sourceLang: message.sourceLang || "auto",
+        cues: message.cues || [],
+      });
+      sendResponse(result);
+      return;
+    }
+    if (message.type === "LoadTimedCues") {
+      await LoadRuntime();
+      const result = await Api("/v1/video/cues", {
+        mediaUrl: message.mediaUrl,
+        mediaKey: message.mediaKey,
+        startMs: message.startMs || 0,
+        endMs: message.endMs || 0,
+      });
+      sendResponse(result);
+      return;
+    }
+    if (message.type === "PrefetchMedia") {
+      await LoadSession();
+      if (!enabled) {
+        sendResponse({ ok: false });
+        return;
+      }
+      await EnsureOffscreen();
+      let mediaBase64 = message.mediaBase64 || "";
+      if (!mediaBase64 && message.mediaUrl && /^https?:/i.test(message.mediaUrl)) {
+        try {
+          const mediaResponse = await fetch(message.mediaUrl);
+          if (mediaResponse.ok) {
+            const buffer = await mediaResponse.arrayBuffer();
+            if (buffer.byteLength > 0 && buffer.byteLength < 12 * 1024 * 1024) {
+              const bytes = new Uint8Array(buffer);
+              let binary = "";
+              for (let index = 0; index < bytes.length; index += 1) {
+                binary += String.fromCharCode(bytes[index]);
+              }
+              mediaBase64 = btoa(binary);
+            }
+          }
+        } catch (error) {
+          mediaBase64 = "";
+        }
+      }
+      if (!mediaBase64) {
+        sendResponse({ ok: false, notice: "当前页面拿不到完整视频文件，已改用页内采集。" });
+        return;
+      }
+      const result = await SendRuntimeMessage({
+        type: "PrefetchMedia",
+        mediaUrl: message.mediaUrl,
+        mediaKey: message.mediaKey,
+        mediaBase64,
+      });
+      sendResponse(result || { ok: true });
       return;
     }
     if (message.type === "TranslateBatch") {
