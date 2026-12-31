@@ -20,7 +20,7 @@
 - tag2: `extension/`：浏览器插件
 - tag3: `helpers/`：轻量宽松模式脚本和词典
 - tag4: `docs/`：中英文说明文档
-- tag5: 开始菜单快捷方式
+- tag5: 开始菜单和桌面快捷方式，并使用 LiveSub 图标
 
 ### tag4: 使用
 - tag1: 运行安装包，选择位置和语言
@@ -48,7 +48,7 @@ This document describes the lightweight LiveSub installer. Chinese comes first, 
 - tag2: The `extension/` browser extension
 - tag3: Lightweight open-mode helpers and dictionary in `helpers/`
 - tag4: `docs/`: bilingual documentation
-- tag5: A Start menu shortcut
+- tag5: Start menu and desktop shortcuts that use the LiveSub icon
 
 ### tag4: Usage
 - tag1: Run the installer, then choose location and language
