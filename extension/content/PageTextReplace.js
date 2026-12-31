@@ -3,7 +3,6 @@ let pageTextBusy = false;
 let pageReplaceActive = false;
 let pageReplaceApplying = false;
 let pageReplaceObserver = null;
-let pageReplaceTimer = 0;
 let pageReplaceForward = new Map();
 let pageReplaceBackward = new Map();
 
@@ -120,22 +119,15 @@ function CountReplacedNodes() {
   return count;
 }
 
-function SchedulePageReplace() {
-  if (!pageReplaceActive || pageReplaceApplying) {
-    return;
-  }
-  clearTimeout(pageReplaceTimer);
-  pageReplaceTimer = setTimeout(() => {
-    ApplyPageTranslations();
-  }, 180);
-}
-
 function StartPageReplaceObserver() {
   if (pageReplaceObserver || !document.body) {
     return;
   }
   pageReplaceObserver = new MutationObserver(() => {
-    SchedulePageReplace();
+    if (!pageReplaceActive || pageReplaceApplying) {
+      return;
+    }
+    ApplyPageTranslations();
   });
   pageReplaceObserver.observe(document.body, {
     childList: true,
@@ -149,8 +141,6 @@ function StopPageReplaceObserver() {
     pageReplaceObserver.disconnect();
     pageReplaceObserver = null;
   }
-  clearTimeout(pageReplaceTimer);
-  pageReplaceTimer = 0;
 }
 
 function UniqueTexts(texts) {
