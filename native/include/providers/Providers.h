@@ -34,6 +34,15 @@ struct ProviderResult {
   std::vector<MangaBlock> blocks;
 };
 
+struct ModelInfo {
+  std::string id;
+  std::string displayName;
+  bool multimodal = false;
+  std::string modalitySource;
+};
+
+std::vector<ModelInfo> ParseModelList(const std::string& body);
+
 class SettingsStore;
 
 class ProviderHub {
@@ -43,6 +52,9 @@ class ProviderHub {
   ProviderResult Transcribe(const std::string& providerId, const AsrRequest& request) const;
   ProviderResult Translate(const std::string& providerId, const TranslateRequest& request) const;
   ProviderResult ReadManga(const std::string& providerId, const VisionRequest& request) const;
+  std::vector<ModelInfo> ListModels(const std::string& providerId) const;
+  ProviderResult TestLink(const std::string& providerId) const;
+  std::string SelectedModel(const std::string& providerId) const;
   bool LocalAsrAvailable() const;
   bool LocalOcrAvailable() const;
   bool LocalLlmAvailable() const;

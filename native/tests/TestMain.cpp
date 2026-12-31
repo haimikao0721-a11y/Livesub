@@ -38,8 +38,14 @@ int main() {
   settings.Get().uiLang = "zh";
   settings.Save();
   settings.Get().localLlmModel = "demo-local";
+  settings.Get().customUrl = "http://127.0.0.1:11434/v1/chat/completions";
+  settings.Get().customModel = "demo-custom";
+  settings.Get().awsRegion = "ap-southeast-1";
+  settings.Get().providerModels["openai"] = "gpt-4o-mini";
   settings.Save();
   Expect(settings.Load() && settings.Get().localLlmModel == "demo-local", "local llm settings");
+  Expect(settings.Get().customModel == "demo-custom" && settings.Get().awsRegion == "ap-southeast-1", "custom and aws settings");
+  Expect(settings.Get().providerModels.value("openai", "") == "gpt-4o-mini", "provider model settings");
   settings.Get().localLlmModel.clear();
   settings.Save();
   settings.Get().openMode = false;
@@ -124,6 +130,24 @@ int main() {
   Expect(captionResult.ok && captionResult.cues.size() == 1 && !captionResult.cues[0].translatedText.empty(), "translate captions");
   auto timed = engine.LoadTimedCues("demo://caption", 500, 501);
   Expect(timed.ok && !timed.cues.empty(), "load timed cues");
+
+  auto parsedModels = ParseModelList(
+      "{\"data\":[{\"id\":\"gpt-4o-mini\",\"architecture\":{\"input_modalities\":[\"text\",\"image\"]}},"
+      "{\"id\":\"llama-3.3-70b-versatile\",\"architecture\":{\"input_modalities\":[\"text\"]}}]}");
+  Expect(parsedModels.size() == 2 && parsedModels[0].multimodal && !parsedModels[1].multimodal, "model list marks multimodal");
+  HttpClient probeClient;
+  ProviderHub probeHub(keys, probeClient, settings);
+  bool hasAws = false;
+  bool hasCustom = false;
+  bool hasGoogle = false;
+  for (const auto& item : probeHub.ListProviders()) {
+    if (item.id == "aws") hasAws = true;
+    if (item.id == "custom") hasCustom = true;
+    if (item.id == "gemini") hasGoogle = true;
+  }
+  Expect(hasAws && hasCustom && hasGoogle, "provider list includes aws google custom");
+  auto demoLink = probeHub.TestLink("demo");
+  Expect(demoLink.ok, "demo link test");
 
   cache.Close();
   if (failures == 0) {

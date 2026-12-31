@@ -42,6 +42,10 @@ json SettingsStore::ToPublicJson() const {
       {"openDict", settings_.openDict},
       {"localLlmUrl", settings_.localLlmUrl},
       {"localLlmModel", settings_.localLlmModel},
+      {"customUrl", settings_.customUrl},
+      {"customModel", settings_.customModel},
+      {"awsRegion", settings_.awsRegion},
+      {"providerModels", settings_.providerModels},
       {"timingMode", settings_.timingMode},
       {"subtitleMode", settings_.subtitleMode},
       {"cacheEnabled", settings_.cacheEnabled},
@@ -72,6 +76,12 @@ void SettingsStore::ApplyPublicJson(const json& body) {
   settings_.openDict = body.value("openDict", settings_.openDict);
   settings_.localLlmUrl = body.value("localLlmUrl", settings_.localLlmUrl);
   settings_.localLlmModel = body.value("localLlmModel", settings_.localLlmModel);
+  settings_.customUrl = body.value("customUrl", settings_.customUrl);
+  settings_.customModel = body.value("customModel", settings_.customModel);
+  settings_.awsRegion = body.value("awsRegion", settings_.awsRegion);
+  if (body.contains("providerModels") && body["providerModels"].is_object()) {
+    settings_.providerModels = body["providerModels"];
+  }
   settings_.timingMode = body.value("timingMode", settings_.timingMode);
   settings_.subtitleMode = body.value("subtitleMode", settings_.subtitleMode);
   settings_.cacheEnabled = body.value("cacheEnabled", settings_.cacheEnabled);

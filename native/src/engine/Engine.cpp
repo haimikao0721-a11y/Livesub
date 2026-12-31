@@ -64,7 +64,7 @@ ProviderResult Engine::RunTranslate(const TranslateRequest& request, bool& usedL
     return result;
   }
   std::string provider = settings.translateProvider;
-  if (provider != "demo" && provider != "local" && !keys_.HasKey(provider)) {
+  if (provider != "demo" && provider != "local" && provider != "custom" && !keys_.HasKey(provider)) {
     provider = "demo";
     lastNotice_ = "还没有配置翻译密钥。当前先用演示模式继续，你可以稍后在设置里填写密钥。";
   }
@@ -90,7 +90,7 @@ ProviderResult Engine::RunManga(const VisionRequest& request, bool& usedLocal) {
     return result;
   }
   std::string provider = settings.mangaProvider;
-  if (provider != "demo" && provider != "local" && !keys_.HasKey(provider)) {
+  if (provider != "demo" && provider != "local" && provider != "custom" && !keys_.HasKey(provider)) {
     provider = "demo";
     lastNotice_ = "还没有配置漫画识别密钥。当前先用演示模式继续，你可以稍后在设置里填写密钥。";
   }

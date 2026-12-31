@@ -26,6 +26,10 @@ struct AppSettings {
   bool openDict = true;
   std::string localLlmUrl = "http://127.0.0.1:11434/v1/chat/completions";
   std::string localLlmModel;
+  std::string customUrl = "https://api.openai.com/v1/chat/completions";
+  std::string customModel;
+  std::string awsRegion = "us-east-1";
+  nlohmann::json providerModels = nlohmann::json::object();
   std::string timingMode = "fast";
   std::string subtitleMode = "translation";
   int cacheEnabled = -1;

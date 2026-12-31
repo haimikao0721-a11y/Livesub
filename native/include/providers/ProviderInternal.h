@@ -40,3 +40,6 @@ ProviderResult ClaudeVision(HttpClient& httpClient, KeyStore& keyStore, const Vi
 ProviderResult GeminiTranslate(HttpClient& httpClient, KeyStore& keyStore, const TranslateRequest& request);
 ProviderResult GeminiVision(HttpClient& httpClient, KeyStore& keyStore, const VisionRequest& request);
 ProviderResult DeepSeekAsr(HttpClient& httpClient, KeyStore& keyStore, const AsrRequest& request);
+std::string ModelsUrlFromChat(const std::string& chatUrl);
+std::string NormalizeChatUrl(const std::string& url);
+bool IsOpenAiCompatProvider(const std::string& providerId);

@@ -9,7 +9,9 @@ async function LoadState() {
     status.textContent = "未连接到本机 LiveSub，请先启动桌面程序并保存令牌。";
     return;
   }
-  const engineName = state.translateProvider === "local" ? "本地大模型" : state.translateProvider === "demo" ? "演示模式" : "DeepSeek";
+  const engineSelect = document.getElementById("engineSelect");
+  const selectedEngine = engineSelect.querySelector("option[value='" + (state.translateProvider || "deepseek") + "']");
+  const engineName = state.translateProvider === "local" ? "本地大模型" : state.translateProvider === "demo" ? "演示模式" : (selectedEngine ? selectedEngine.textContent : state.translateProvider);
   if (state.openMode) {
     status.textContent = (state.enabled ? "实时翻译已开启" : "本机服务已连接") + "。当前使用本地机器翻译。";
   } else {
