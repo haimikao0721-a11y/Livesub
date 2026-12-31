@@ -83,6 +83,9 @@ function Install-LiveSub([string]$targetDir, [string]$lang) {
   Copy-Item (Join-Path $appSource "libc++.dll") $appDir -Force
   Copy-Item (Join-Path $appSource "libunwind.dll") $appDir -Force
   Copy-Item (Join-Path $appSource "Start-LiveSub.cmd") $appDir -Force
+  if (Test-Path (Join-Path $appSource "LiveSub.ico")) {
+    Copy-Item (Join-Path $appSource "LiveSub.ico") $appDir -Force
+  }
   Copy-Item (Join-Path $payloadRoot "extension") $targetDir -Recurse -Force
   Copy-Item (Join-Path $payloadRoot "helpers") $targetDir -Recurse -Force
   if (Test-Path (Join-Path $payloadRoot "docs")) {
@@ -92,14 +95,27 @@ function Install-LiveSub([string]$targetDir, [string]$lang) {
     Copy-Item (Join-Path $payloadRoot "VERSION") $targetDir -Force
   }
   Save-InstallSettings $lang
-  $startMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
-  New-Item -ItemType Directory -Force -Path $startMenu | Out-Null
-  $shortcutPath = Join-Path $startMenu "LiveSub.lnk"
   $shell = New-Object -ComObject WScript.Shell
-  $shortcut = $shell.CreateShortcut($shortcutPath)
-  $shortcut.TargetPath = Join-Path $appDir "LiveSub.exe"
-  $shortcut.WorkingDirectory = $appDir
-  $shortcut.Save()
+  $iconPath = Join-Path $appDir "LiveSub.ico"
+  $shortcutTargets = @(
+    (Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\LiveSub.lnk"),
+    (Join-Path ([Environment]::GetFolderPath("Desktop")) "LiveSub.lnk")
+  )
+  foreach ($shortcutPath in $shortcutTargets) {
+    $shortcutDir = Split-Path -Parent $shortcutPath
+    New-Item -ItemType Directory -Force -Path $shortcutDir | Out-Null
+    $shortcut = $shell.CreateShortcut($shortcutPath)
+    $shortcut.TargetPath = Join-Path $appDir "LiveSub.exe"
+    $shortcut.WorkingDirectory = $appDir
+    $shortcut.WindowStyle = 1
+    $shortcut.Description = "LiveSub"
+    if (Test-Path $iconPath) {
+      $shortcut.IconLocation = "$iconPath,0"
+    } else {
+      $shortcut.IconLocation = "$(Join-Path $appDir 'LiveSub.exe'),0"
+    }
+    $shortcut.Save()
+  }
   Set-Content -Path (Join-Path $targetDir "install.json") -Encoding UTF8 -Value (@{
     installDir = $targetDir
     uiLang = $lang
