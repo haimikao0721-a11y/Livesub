@@ -17,6 +17,7 @@ LiveSub 是一个本地优先的实时字幕与网页漫画翻译工具。它面
 - tag2: `extension/`：Chrome / Edge 插件，负责采集页面音视频画面并叠加字幕
 - tag3: `demo/`：本地演示页
 - tag4: `CONTRIBUTING.md`：贡献规范
+- tag5: `docs/运行复查链路/LiveSub-运行复查链路.md`：运行、报错、日志、复查的设计说明
 
 ### tag3: 命名规范
 - tag1: 函数使用大驼峰，例如 `TranslateText`
@@ -62,6 +63,7 @@ LiveSub is a local-first tool for live video subtitles and web manga translation
 - tag2: `extension/`: Chrome / Edge extension that captures page media and draws overlays
 - tag3: `demo/`: local demo page
 - tag4: `CONTRIBUTING.md`: contribution rules
+- tag5: `docs/运行复查链路/LiveSub-运行复查链路.md`: design notes for run, error, log, and review
 
 ### tag3: Naming rules
 - tag1: Functions use PascalCase, for example `TranslateText`
