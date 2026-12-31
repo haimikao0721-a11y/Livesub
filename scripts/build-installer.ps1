@@ -53,6 +53,9 @@ Copy-Item (Join-Path $buildDir "libunwind.dll") (Join-Path $payloadDir "app") -F
 if (Test-Path (Join-Path $buildDir "LiveSub.ico")) {
   Copy-Item (Join-Path $buildDir "LiveSub.ico") (Join-Path $payloadDir "app") -Force
 }
+if (Test-Path (Join-Path $buildDir "providers")) {
+  Copy-Item (Join-Path $buildDir "providers") (Join-Path $payloadDir "app") -Recurse -Force
+}
 Set-Content -Path (Join-Path $payloadDir "app\Start-LiveSub.cmd") -Encoding ASCII -Value "@echo off`r`nstart `"`" `"%~dp0LiveSub.exe`"`r`n"
 Copy-Item (Join-Path $root "extension") $payloadDir -Recurse -Force
 Copy-Item (Join-Path $root "helpers\OpenModeWorker.py") (Join-Path $payloadDir "helpers") -Force
