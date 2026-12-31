@@ -14,6 +14,13 @@ async function LoadState() {
   document.getElementById("targetLang").value = state.targetLang || "zh";
   document.getElementById("openModeBtn").textContent = state.openMode ? "关闭宽松模式" : "开启宽松模式";
   document.getElementById("openDictBtn").textContent = state.openDict ? "关闭内置词典" : "开启内置词典";
+  document.getElementById("engineSelect").value = state.translateProvider || "deepseek";
+  const localStatus = document.getElementById("localLlmStatus");
+  if (state.localLlmAvailable) {
+    localStatus.textContent = "已检测到本地大模型" + (state.localLlmModel ? "：" + state.localLlmModel : "");
+  } else {
+    localStatus.textContent = "未检测到本地大模型。电脑带得动时再安装，默认不打包。";
+  }
 }
 
 document.getElementById("saveConnBtn").addEventListener("click", async () => {
@@ -45,6 +52,11 @@ document.getElementById("openDictBtn").addEventListener("click", async () => {
 
 document.getElementById("targetLang").addEventListener("change", async (event) => {
   await chrome.runtime.sendMessage({ type: "SetTargetLang", targetLang: event.target.value });
+});
+
+document.getElementById("engineSelect").addEventListener("change", async (event) => {
+  await chrome.runtime.sendMessage({ type: "SetEngine", engine: event.target.value });
+  await LoadState();
 });
 
 LoadState();

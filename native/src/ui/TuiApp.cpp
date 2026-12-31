@@ -42,6 +42,7 @@ void TuiApp::PrintMenu() const {
   std::cout << "7) 按运行编号复查\n";
   std::cout << "8) 切换宽松模式\n";
   std::cout << "9) 切换内置词典\n";
+  std::cout << "10) 本地大模型\n";
   std::cout << "0) 退出\n";
   std::cout << "请选择: ";
 }
@@ -61,7 +62,7 @@ void TuiApp::AskCacheFirstTime() {
 void TuiApp::ShowProviders() const {
   std::cout << "\n服务商说明（费用会变化，仅供参考）:\n";
   HttpClient httpClient;
-  ProviderHub providers(keys_, httpClient);
+  ProviderHub providers(keys_, httpClient, settings_);
   for (const auto& item : providers.ListProviders()) {
     std::cout << "- " << item.displayName << " [" << item.costLevel << "] " << item.notes << "\n";
   }
@@ -184,6 +185,49 @@ int TuiApp::Run() {
         std::cout << "宽松模式已开启。之后漫画和翻译只使用 OCR 与机器翻译。\n";
       } else {
         std::cout << "宽松模式已关闭。之后恢复原来的看图和大模型翻译。\n";
+      }
+    }
+    else if (choice == "10") {
+      HttpClient httpClient;
+      ProviderHub providers(keys_, httpClient, settings_);
+      bool available = providers.LocalLlmAvailable();
+      std::cout << "本地大模型是可选项，默认不安装。\n";
+      std::cout << "当前接口: " << settings_.Get().localLlmUrl << "\n";
+      std::cout << "当前状态: " << (available ? "已检测到本机模型服务" : "未检测到本机模型服务") << "\n";
+      if (available) {
+        std::cout << "当前模型: " << providers.LocalLlmModel() << "\n";
+      } else {
+        std::cout << "如果电脑带得动，可先运行 scripts/setup-local-llm.ps1 准备接口和模型。\n";
+      }
+      std::cout << "1) 翻译和漫画改用本地大模型  2) 改回 DeepSeek  3) 填写模型名  直接回车返回: ";
+      std::string action;
+      std::getline(std::cin, action);
+      if (action == "1") {
+        if (!available) {
+          std::cout << "还没有检测到本地大模型。当前引擎没有改动，你可以先准备本机模型服务。\n";
+        } else {
+          settings_.Get().translateProvider = "local";
+          settings_.Get().mangaProvider = "local";
+          if (settings_.Get().localLlmModel.empty()) {
+            settings_.Get().localLlmModel = providers.LocalLlmModel();
+          }
+          settings_.Save();
+          std::cout << "已改用本地大模型。宽松模式开启时，仍只走 OCR 和机器翻译。\n";
+        }
+      } else if (action == "2") {
+        settings_.Get().translateProvider = "deepseek";
+        settings_.Get().mangaProvider = "deepseek";
+        settings_.Save();
+        std::cout << "已改回 DeepSeek。\n";
+      } else if (action == "3") {
+        std::cout << "模型名 [" << settings_.Get().localLlmModel << "]: ";
+        std::string model;
+        std::getline(std::cin, model);
+        if (!model.empty()) {
+          settings_.Get().localLlmModel = model;
+          settings_.Save();
+          std::cout << "本地模型名已保存。\n";
+        }
       }
     }
     else if (choice == "9") {

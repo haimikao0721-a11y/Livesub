@@ -12,7 +12,7 @@
 
 ### tag2: 主要接口
 - tag1: `/health`：检查服务是否在线
-- tag2: `/v1/bootstrap`：读取设置和服务商状态
+- tag2: `/v1/bootstrap`：读取设置、服务商状态和本地大模型是否可用
 - tag3: `/v1/video/chunk`：处理视频字幕
 - tag4: `/v1/manga/page`：处理漫画页
 - tag5: `/v1/translate`：翻译一句文本
@@ -36,7 +36,7 @@ This document describes the LiveSub local middle layer. Chinese comes first, the
 
 ### tag2: Main APIs
 - tag1: `/health`: check whether the service is online
-- tag2: `/v1/bootstrap`: read settings and provider status
+- tag2: `/v1/bootstrap`: read settings, provider status, and whether a local large model is available
 - tag3: `/v1/video/chunk`: process video subtitles
 - tag4: `/v1/manga/page`: process a manga page
 - tag5: `/v1/translate`: translate one sentence
