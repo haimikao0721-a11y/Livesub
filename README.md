@@ -1,4 +1,4 @@
-# 实时字幕翻译/LiveSub-实时字幕翻译
+# Realtime Translation/LiveSub-Realtime Translation
 
 ## 中文
 
@@ -22,8 +22,8 @@ LiveSub 是一个本地优先的实时字幕与网页漫画翻译工具。它面
 - tag7: `native/src/server`：本机中间层
 - tag8: `native/src/ui`：TUI 和桌面界面
 - tag9: `extension/`：按 background、content、popup、offscreen 拆分的浏览器插件
-- tag10: `docs/模块结构/LiveSub-模块结构.md`：模块边界和文档索引
-- tag11: `docs/工程规范/LiveSub-工程规范.md`：命名、文档和提交规范
+- tag10: `docs/ModuleLayout/LiveSub-ModuleLayout.md`：模块边界和文档索引
+- tag11: `docs/EngineeringRules/LiveSub-EngineeringRules.md`：命名、文档和提交规范
 
 ### tag3: 命名规范
 - tag1: 函数使用大驼峰，例如 `TranslateText`
@@ -74,8 +74,8 @@ LiveSub is a local-first tool for live video subtitles and web manga translation
 - tag7: `native/src/server`: local middle layer
 - tag8: `native/src/ui`: TUI and desktop UI
 - tag9: `extension/`: browser extension split into background, content, popup, and offscreen
-- tag10: `docs/模块结构/LiveSub-模块结构.md`: module boundaries and doc index
-- tag11: `docs/工程规范/LiveSub-工程规范.md`: naming, docs, and submit rules
+- tag10: `docs/ModuleLayout/LiveSub-ModuleLayout.md`: module boundaries and doc index
+- tag11: `docs/EngineeringRules/LiveSub-EngineeringRules.md`: naming, docs, and submit rules
 
 ### tag3: Naming rules
 - tag1: Functions use PascalCase, for example `TranslateText`

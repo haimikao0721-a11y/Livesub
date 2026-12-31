@@ -1,4 +1,4 @@
-# 目的/LiveSub-目的
+# Purpose/LiveSub-Purpose
 
 ## 中文
 

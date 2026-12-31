@@ -1,4 +1,4 @@
-# 宽松模式/LiveSub-宽松模式
+# Open Mode/LiveSub-Open Mode
 
 本文单独说明 LiveSub 的宽松模式。文档先中文后英文。
 
