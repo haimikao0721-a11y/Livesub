@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>LiveSub Audio Demo</title>
+    <style>
+      body { font-family: "Segoe UI", sans-serif; margin: 24px; background: #111; color: #eee; }
+      audio, video { display: block; margin: 16px 0; width: 480px; }
+    </style>
+  </head>
+  <body>
+    <h1>LiveSub 音频和视频确认页</h1>
+    <p>先启动本机服务并加载插件，再选择本地音频或播放视频，然后开启实时翻译。</p>
+    <input id="audioFile" type="file" accept="audio/*,video/*" />
+    <audio id="audioPlayer" controls></audio>
+    <video controls src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"></video>
+    <script>
+      document.getElementById("audioFile").addEventListener("change", (event) => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) {
+          return;
+        }
+        document.getElementById("audioPlayer").src = URL.createObjectURL(file);
+      });
+    </script>
+  </body>
+</html>

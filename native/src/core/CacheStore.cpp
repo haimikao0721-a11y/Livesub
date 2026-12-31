@@ -66,7 +66,7 @@ std::vector<SubtitleCue> CacheStore::LoadVideoCues(
   }
   const char* sql =
       "SELECT start_ms, end_ms, source_lang, target_lang, source_text, translated_text, corrected "
-      "FROM video_cues WHERE media_key=? AND target_lang=? AND end_ms>=? AND start_ms<=? "
+      "FROM video_cues WHERE media_key=? AND target_lang=? AND end_ms>? AND start_ms<? "
       "ORDER BY start_ms ASC;";
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(static_cast<sqlite3*>(db_), sql, -1, &stmt, nullptr) != SQLITE_OK) {
@@ -102,7 +102,7 @@ std::vector<SubtitleCue> CacheStore::LoadVideoSourceCues(
   }
   const char* sql =
       "SELECT start_ms, end_ms, source_lang, target_lang, source_text, translated_text, corrected "
-      "FROM video_cues WHERE media_key=? AND end_ms>=? AND start_ms<=? "
+      "FROM video_cues WHERE media_key=? AND end_ms>? AND start_ms<? "
       "ORDER BY start_ms ASC;";
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(static_cast<sqlite3*>(db_), sql, -1, &stmt, nullptr) != SQLITE_OK) {

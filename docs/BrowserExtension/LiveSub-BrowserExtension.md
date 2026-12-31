@@ -17,7 +17,7 @@
 - tag4: `content/ContentMain.js`：页面消息入口
 - tag5: `content/PageTextReplace.js`：收集并替换当前可见文字
 - tag6: `popup/PopupMain.js`：连接、语言、宽松模式、内置词典和可选本地大模型
-- tag7: `offscreen/OffscreenMain.js`：页内录音
+- tag7: `offscreen/OffscreenMain.js`：页内录音，并转成识别接口需要的 WAV
 
 ### tag3: 使用顺序
 - tag1: 先启动本机服务
@@ -45,7 +45,7 @@ This document describes the LiveSub browser extension modules. Chinese comes fir
 - tag4: `content/ContentMain.js`: page message entry
 - tag5: `content/PageTextReplace.js`: collect and replace visible page text
 - tag6: `popup/PopupMain.js`: connection, language, open mode, built-in dictionary, and optional local large model
-- tag7: `offscreen/OffscreenMain.js`: in-tab recording
+- tag7: `offscreen/OffscreenMain.js`: in-tab recording, converted to WAV for recognition
 
 ### tag3: Usage order
 - tag1: Start the local service first
