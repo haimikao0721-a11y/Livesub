@@ -100,6 +100,61 @@ static QString FindIconPath() {
   return nextToExe;
 }
 
+static QString FindProviderIconPath(const QString& providerId) {
+  const QStringList names = {providerId + ".png", providerId + ".ico"};
+  const QStringList dirs = {
+      QDir(U8(GetExeDir())).filePath("providers"),
+      QDir::cleanPath(QFileInfo(U8(JoinPath(JoinPath(GetExeDir(), ".."), "native/resources/providers"))).absoluteFilePath()),
+      QDir::cleanPath(QFileInfo(U8(JoinPath(JoinPath(JoinPath(GetExeDir(), ".."), ".."), "native/resources/providers"))).absoluteFilePath())};
+  for (const QString& dir : dirs) {
+    for (const QString& name : names) {
+      QString path = QDir(dir).filePath(name);
+      if (QFileInfo::exists(path)) {
+        return path;
+      }
+    }
+  }
+  return QString();
+}
+
+static QPixmap LoadProviderPixmap(const QString& providerId, int size) {
+  QString path = FindProviderIconPath(providerId);
+  QPixmap pix;
+  if (!path.isEmpty()) {
+    pix = QIcon(path).pixmap(size, size);
+  }
+  if (pix.isNull()) {
+    pix = QPixmap(size, size);
+    pix.fill(Qt::transparent);
+    QPainter painter(&pix);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setBrush(QColor("#e8f1ff"));
+    painter.setPen(Qt::NoPen);
+    painter.drawRoundedRect(QRectF(0, 0, size, size), 8, 8);
+    painter.setPen(QColor("#1d4ed8"));
+    painter.drawText(QRectF(0, 0, size, size), Qt::AlignCenter, providerId.left(1).toUpper());
+  }
+  return pix;
+}
+
+static QLabel* MakeProviderIcon(const QString& providerId, int size) {
+  auto* icon = new QLabel();
+  icon->setFixedSize(size, size);
+  icon->setPixmap(LoadProviderPixmap(providerId, size));
+  icon->setScaledContents(true);
+  return icon;
+}
+
+static QString ProviderSignupUrl(const std::string& providerId) {
+  if (providerId == "deepseek") return "https://platform.deepseek.com/api_keys";
+  if (providerId == "kimi") return "https://platform.kimi.com/console/api-keys";
+  if (providerId == "gemini") return "https://aistudio.google.com/apikey";
+  if (providerId == "openai") return "https://platform.openai.com/api-keys";
+  if (providerId == "claude") return "https://platform.claude.com/settings/keys";
+  if (providerId == "aliyun") return "https://bailian.console.aliyun.com/?tab=model#/api-key";
+  return QString();
+}
+
 static QIcon MakeLineIcon(const QString& kind, const QColor& color) {
   QPixmap pix(36, 36);
   pix.fill(Qt::transparent);
@@ -458,6 +513,21 @@ int GuiApp::Run() {
   cloudHint->setWordWrap(true);
   cloudLayout->addWidget(cloudHint);
 
+  auto* signupCard = new QFrame();
+  signupCard->setObjectName("card");
+  auto* signupLayout = new QVBoxLayout(signupCard);
+  signupLayout->setContentsMargins(18, 16, 18, 16);
+  signupLayout->setSpacing(10);
+  auto* signupTitle = new QLabel("申请 API 密钥");
+  signupTitle->setObjectName("cardTitle");
+  auto* signupHint = new QLabel("还没有账号时，先到对应服务商注册并创建密钥，再回到这里填写。");
+  signupHint->setObjectName("cardHint");
+  signupHint->setWordWrap(true);
+  signupLayout->addWidget(signupTitle);
+  signupLayout->addWidget(signupHint);
+  auto* signupRow = new QHBoxLayout();
+  signupRow->setSpacing(8);
+
   struct CloudRow {
     std::string id;
     QLabel* status = nullptr;
@@ -489,6 +559,7 @@ int GuiApp::Run() {
 
     auto* header = new QHBoxLayout();
     header->setSpacing(12);
+    header->addWidget(MakeProviderIcon(U8(item.id), 36), 0, Qt::AlignVCenter);
     auto* text = new QVBoxLayout();
     text->setSpacing(4);
     auto* titleLabel = new QLabel(U8(item.displayName));
@@ -500,10 +571,13 @@ int GuiApp::Run() {
     text->addWidget(hintLabel);
     row.status = new QLabel(KeyStatusText(keys_.HasKey(item.id)));
     row.status->setObjectName(keys_.HasKey(item.id) ? "keySaved" : "keyMissing");
+    auto* signupButton = new QPushButton("申请密钥");
+    signupButton->setObjectName("secondary");
     auto* toggle = new QPushButton("密钥");
     toggle->setObjectName("secondary");
     header->addLayout(text, 1);
     header->addWidget(row.status, 0, Qt::AlignVCenter);
+    header->addWidget(signupButton, 0, Qt::AlignVCenter);
     header->addWidget(toggle, 0, Qt::AlignVCenter);
     cardLayout->addLayout(header);
 
@@ -520,8 +594,11 @@ int GuiApp::Run() {
     auto* saveKey = new QPushButton("保存");
     auto* clearKey = new QPushButton("清除");
     clearKey->setObjectName("secondary");
+    auto* drawerSignup = new QPushButton("去申请密钥");
+    drawerSignup->setObjectName("secondary");
     actionRow->addWidget(saveKey, 0, Qt::AlignLeft);
     actionRow->addWidget(clearKey, 0, Qt::AlignLeft);
+    actionRow->addWidget(drawerSignup, 0, Qt::AlignLeft);
     actionRow->addStretch();
     drawerLayout->addWidget(drawerHint);
     drawerLayout->addWidget(row.edit);
@@ -533,9 +610,25 @@ int GuiApp::Run() {
     QWidget* drawer = row.drawer;
     QLineEdit* edit = row.edit;
     std::string providerId = item.id;
+    QString signupUrl = ProviderSignupUrl(item.id);
+    auto openSignup = [signupUrl]() {
+      if (!signupUrl.isEmpty()) {
+        QDesktopServices::openUrl(QUrl(signupUrl));
+      }
+    };
+    QObject::connect(signupButton, &QPushButton::clicked, &window, openSignup);
+    QObject::connect(drawerSignup, &QPushButton::clicked, &window, openSignup);
     QObject::connect(toggle, &QPushButton::clicked, &window, [drawer]() {
       drawer->setVisible(!drawer->isVisible());
     });
+
+    auto* signupChip = new QPushButton(U8(item.displayName));
+    signupChip->setObjectName("secondary");
+    signupChip->setIcon(QIcon(LoadProviderPixmap(U8(item.id), 18)));
+    signupChip->setIconSize(QSize(18, 18));
+    signupChip->setCursor(Qt::PointingHandCursor);
+    QObject::connect(signupChip, &QPushButton::clicked, &window, openSignup);
+    signupRow->addWidget(signupChip);
     QObject::connect(saveKey, &QPushButton::clicked, &window, [&, providerId, edit]() {
       keys_.SetKey(providerId, U8s(edit->text()));
       keys_.Save();
@@ -551,6 +644,9 @@ int GuiApp::Run() {
     });
     cloudRows.push_back(row);
   }
+  signupRow->addStretch();
+  signupLayout->addLayout(signupRow);
+  cloudLayout->insertWidget(1, signupCard);
   cloudLayout->addWidget(MakeCard("演示模式", "没有填写密钥时，可以用演示模式先跑通流程，不调用外网。", new QLabel("免费")));
   cloudLayout->addStretch();
   pages->addWidget(MakeScroll(cloudPage));

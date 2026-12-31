@@ -67,7 +67,10 @@ if(WIN32)
   add_custom_command(TARGET LiveSub POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
             ${CMAKE_CURRENT_SOURCE_DIR}/resources/LiveSub.ico
-            $<TARGET_FILE_DIR:LiveSub>/LiveSub.ico)
+            $<TARGET_FILE_DIR:LiveSub>/LiveSub.ico
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_CURRENT_SOURCE_DIR}/resources/providers
+            $<TARGET_FILE_DIR:LiveSub>/providers)
 endif()
 
 add_executable(LiveSubTests
