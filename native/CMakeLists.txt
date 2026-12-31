@@ -36,6 +36,7 @@ set(LIVESUB_PROVIDER_SOURCES
   src/providers/ProviderDemo.cpp
   src/providers/ProviderLocal.cpp
   src/providers/ProviderCloud.cpp
+  src/providers/ProviderModels.cpp
 )
 
 set(LIVESUB_SOURCES
@@ -48,6 +49,7 @@ set(LIVESUB_SOURCES
   src/review/TraceLog.cpp
   src/ui/TuiApp.cpp
   src/ui/TuiConsole.cpp
+  src/ui/GuiWidgets.cpp
   src/ui/GuiApp.cpp
   src/ui/AudioCapture.cpp
   src/ui/OverlayWindow.cpp

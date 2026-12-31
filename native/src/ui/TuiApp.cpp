@@ -348,7 +348,7 @@ void TuiApp::DrawProviders() {
   HttpClient httpClient;
   ProviderHub providers(keys_, httpClient, settings_);
   auto list = providers.ListProviders();
-  for (int index = 0; index < static_cast<int>(list.size()) && index < 10; ++index) {
+  for (int index = 0; index < static_cast<int>(list.size()) && index < 16; ++index) {
     std::string line = list[index].displayName + "  [" + list[index].costLevel + "]  " + list[index].notes;
     console_.WriteAt(2, 5 + index, ClipText(line, console_.Width() - 4), 0);
   }

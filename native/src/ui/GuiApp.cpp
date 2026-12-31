@@ -1,6 +1,7 @@
 #include "GuiApp.h"
 
 #include "AppPaths.h"
+#include "GuiWidgets.h"
 #include "HttpClient.h"
 #include "Providers.h"
 
@@ -56,37 +57,6 @@ static std::string U8s(const QString& text) {
   return text.toUtf8().toStdString();
 }
 
-static QString StyleSheet() {
-  return QStringLiteral(
-      "QMainWindow, QWidget#root { background: #f4f6f8; color: #1c2128; font-family: 'Microsoft YaHei UI'; font-size: 14px; }"
-      "QWidget#sidebar { background: #eef2f6; }"
-      "QLabel#brandTitle { font-size: 16px; font-weight: 600; }"
-      "QLabel#groupLabel { color: #667085; font-size: 11px; font-weight: 600; padding: 10px 12px 4px 12px; }"
-      "QPushButton#navItem { background: transparent; color: #1c2128; border: none; border-radius: 8px; text-align: left; padding: 8px 12px; }"
-      "QPushButton#navItem:hover { background: #e5edf7; }"
-      "QPushButton#navItem:checked { background: #2563eb; color: white; }"
-      "QPushButton#navItem[indent=\"true\"] { padding-left: 28px; }"
-      "QToolButton#collapseButton, QToolButton#iconButton { background: transparent; border: none; border-radius: 8px; padding: 6px; }"
-      "QToolButton#collapseButton:hover, QToolButton#iconButton:hover { background: #e5edf7; }"
-      "QWidget#topBar { background: #f4f6f8; }"
-      "QLabel#pageTitle { font-size: 22px; font-weight: 600; }"
-      "QLabel#hint { color: #5c6773; }"
-      "QLabel#statusPill { background: #e8f1ff; color: #1d4ed8; border-radius: 10px; padding: 4px 10px; font-size: 12px; }"
-      "QFrame#card { background: white; border: 1px solid #e5e7eb; border-radius: 12px; }"
-      "QLabel#cardTitle { font-size: 15px; font-weight: 600; }"
-      "QLabel#cardHint { color: #667085; font-size: 12px; }"
-      "QLabel#keySaved { color: #047857; font-size: 12px; }"
-      "QLabel#keyMissing { color: #b45309; font-size: 12px; }"
-      "QComboBox, QLineEdit, QPlainTextEdit { background: white; border: 1px solid #d0d7de; border-radius: 8px; padding: 6px 8px; min-height: 28px; }"
-      "QPushButton { background: #2563eb; color: white; border: none; border-radius: 8px; padding: 8px 14px; }"
-      "QPushButton:hover { background: #1d4ed8; }"
-      "QPushButton#secondary { background: #eef2f6; color: #1c2128; }"
-      "QPushButton#secondary:hover { background: #e5edf7; }"
-      "QCheckBox { spacing: 8px; }"
-      "QScrollArea { border: none; background: transparent; }"
-      "QScrollArea > QWidget > QWidget { background: transparent; }"
-      "QFrame#divider { background: #e5e7eb; max-height: 1px; }");
-}
 
 static QString FindIconPath() {
   QString nextToExe = QDir(U8(GetExeDir())).filePath("LiveSub.ico");
@@ -100,60 +70,6 @@ static QString FindIconPath() {
   return nextToExe;
 }
 
-static QString FindProviderIconPath(const QString& providerId) {
-  const QStringList names = {providerId + ".png", providerId + ".ico"};
-  const QStringList dirs = {
-      QDir(U8(GetExeDir())).filePath("providers"),
-      QDir::cleanPath(QFileInfo(U8(JoinPath(JoinPath(GetExeDir(), ".."), "native/resources/providers"))).absoluteFilePath()),
-      QDir::cleanPath(QFileInfo(U8(JoinPath(JoinPath(JoinPath(GetExeDir(), ".."), ".."), "native/resources/providers"))).absoluteFilePath())};
-  for (const QString& dir : dirs) {
-    for (const QString& name : names) {
-      QString path = QDir(dir).filePath(name);
-      if (QFileInfo::exists(path)) {
-        return path;
-      }
-    }
-  }
-  return QString();
-}
-
-static QPixmap LoadProviderPixmap(const QString& providerId, int size) {
-  QString path = FindProviderIconPath(providerId);
-  QPixmap pix;
-  if (!path.isEmpty()) {
-    pix = QIcon(path).pixmap(size, size);
-  }
-  if (pix.isNull()) {
-    pix = QPixmap(size, size);
-    pix.fill(Qt::transparent);
-    QPainter painter(&pix);
-    painter.setRenderHint(QPainter::Antialiasing);
-    painter.setBrush(QColor("#e8f1ff"));
-    painter.setPen(Qt::NoPen);
-    painter.drawRoundedRect(QRectF(0, 0, size, size), 8, 8);
-    painter.setPen(QColor("#1d4ed8"));
-    painter.drawText(QRectF(0, 0, size, size), Qt::AlignCenter, providerId.left(1).toUpper());
-  }
-  return pix;
-}
-
-static QLabel* MakeProviderIcon(const QString& providerId, int size) {
-  auto* icon = new QLabel();
-  icon->setFixedSize(size, size);
-  icon->setPixmap(LoadProviderPixmap(providerId, size));
-  icon->setScaledContents(true);
-  return icon;
-}
-
-static QString ProviderSignupUrl(const std::string& providerId) {
-  if (providerId == "deepseek") return "https://platform.deepseek.com/api_keys";
-  if (providerId == "kimi") return "https://platform.kimi.com/console/api-keys";
-  if (providerId == "gemini") return "https://aistudio.google.com/apikey";
-  if (providerId == "openai") return "https://platform.openai.com/api-keys";
-  if (providerId == "claude") return "https://platform.claude.com/settings/keys";
-  if (providerId == "aliyun") return "https://bailian.console.aliyun.com/?tab=model#/api-key";
-  return QString();
-}
 
 static QIcon MakeLineIcon(const QString& kind, const QColor& color) {
   QPixmap pix(36, 36);
@@ -207,44 +123,6 @@ static QIcon MakeLineIcon(const QString& kind, const QColor& color) {
   return QIcon(pix);
 }
 
-static QFrame* MakeCard(const QString& title, const QString& hint, QWidget* control) {
-  auto* card = new QFrame();
-  card->setObjectName("card");
-  auto* layout = new QHBoxLayout(card);
-  layout->setContentsMargins(18, 16, 18, 16);
-  layout->setSpacing(16);
-  auto* text = new QVBoxLayout();
-  text->setSpacing(4);
-  auto* titleLabel = new QLabel(title);
-  titleLabel->setObjectName("cardTitle");
-  auto* hintLabel = new QLabel(hint);
-  hintLabel->setObjectName("cardHint");
-  hintLabel->setWordWrap(true);
-  hintLabel->setTextFormat(Qt::RichText);
-  text->addWidget(titleLabel);
-  text->addWidget(hintLabel);
-  layout->addLayout(text, 1);
-  if (control) {
-    layout->addWidget(control, 0, Qt::AlignRight | Qt::AlignVCenter);
-  }
-  return card;
-}
-
-static QWidget* MakePage() {
-  auto* page = new QWidget();
-  auto* layout = new QVBoxLayout(page);
-  layout->setContentsMargins(0, 0, 0, 0);
-  layout->setSpacing(12);
-  return page;
-}
-
-static QScrollArea* MakeScroll(QWidget* page) {
-  auto* scroll = new QScrollArea();
-  scroll->setWidgetResizable(true);
-  scroll->setFrameShape(QFrame::NoFrame);
-  scroll->setWidget(page);
-  return scroll;
-}
 
 static QString ExtensionDir() {
   QString installed = QDir::cleanPath(QFileInfo(U8(JoinPath(JoinPath(GetExeDir(), ".."), "extension"))).absoluteFilePath());
@@ -274,7 +152,7 @@ GuiApp::GuiApp(
 int GuiApp::Run() {
   int argc = 0;
   QApplication app(argc, nullptr);
-  app.setStyleSheet(StyleSheet());
+  app.setStyleSheet(GuiStyleSheet());
 
   QString iconPath = FindIconPath();
   QIcon appIcon(iconPath);
@@ -283,8 +161,8 @@ int GuiApp::Run() {
   QMainWindow window;
   window.setWindowTitle("LiveSub");
   window.setWindowIcon(appIcon);
-  window.resize(1120, 760);
-  window.setMinimumSize(900, 620);
+  window.resize(1180, 780);
+  window.setMinimumSize(980, 640);
 
   auto* root = new QWidget();
   root->setObjectName("root");
@@ -398,11 +276,10 @@ int GuiApp::Run() {
   pageHostLayout->addWidget(pages);
   contentLayout->addWidget(pageHost, 1);
 
-  auto makeCombo = [](const QStringList& labels) {
-    auto* combo = new QComboBox();
-    combo->addItems(labels);
-    combo->setFixedWidth(180);
-    return combo;
+  auto makeRuler = [](const QStringList& labels, const QStringList& values) {
+    auto* ruler = new RulerPicker();
+    ruler->SetItems(labels, values);
+    return ruler;
   };
 
   auto* home = MakePage();
@@ -422,84 +299,64 @@ int GuiApp::Run() {
 
   auto* enginePage = MakePage();
   auto* engineLayout = qobject_cast<QVBoxLayout*>(enginePage->layout());
-  auto* engineHint = new QLabel("改完后会立即保存。选择 DeepSeek 时，翻译会走 DeepSeek。");
+  auto* engineHint = new QLabel("改完后会立即保存。点刻度或滚动滚轮即可切换。选择 DeepSeek 时，翻译会走 DeepSeek。");
   engineHint->setObjectName("hint");
   engineLayout->addWidget(engineHint);
-  auto* targetCombo = makeCombo({"中文", "英语", "日语"});
-  auto* sourceCombo = makeCombo({"自动", "中文", "英语", "日语"});
-  auto* asrCombo = makeCombo({"DeepSeek", "本地大模型", "演示模式"});
-  auto* translateCombo = makeCombo({"DeepSeek", "本地大模型", "演示模式"});
-  auto* mangaCombo = makeCombo({"DeepSeek", "本地大模型", "演示模式"});
+  auto* targetRuler = makeRuler({"中文", "英语", "日语"}, {"zh", "en", "ja"});
+  auto* sourceRuler = makeRuler({"自动", "中文", "英语", "日语"}, {"auto", "zh", "en", "ja"});
+  auto* asrRuler = makeRuler(
+      {"DeepSeek", "Google Gemini", "OpenAI", "阿里云", "本地大模型", "演示模式"},
+      {"deepseek", "gemini", "openai", "aliyun", "local", "demo"});
+  QStringList translateLabels = {
+      "DeepSeek", "Kimi", "Google Gemini", "OpenAI", "Claude", "阿里云", "AWS", "Groq", "Mistral",
+      "OpenRouter", "xAI", "自定义服务", "本地大模型", "演示模式"};
+  QStringList translateValues = {
+      "deepseek", "kimi", "gemini", "openai", "claude", "aliyun", "aws", "groq", "mistral",
+      "openrouter", "xai", "custom", "local", "demo"};
+  auto* translateRuler = makeRuler(translateLabels, translateValues);
+  auto* mangaRuler = makeRuler(translateLabels, translateValues);
   auto* openModeBox = new QCheckBox("开启");
   auto* openDictBox = new QCheckBox("开启");
-  engineLayout->addWidget(MakeCard("目标语言", "字幕和漫画译文使用的语言。", targetCombo));
-  engineLayout->addWidget(MakeCard("源语言", "原文语言。自动会按文字判断。", sourceCombo));
-  engineLayout->addWidget(MakeCard("识别引擎", "视频语音识别使用的服务。", asrCombo));
-  engineLayout->addWidget(MakeCard("翻译引擎", "文本翻译使用的服务。", translateCombo));
-  engineLayout->addWidget(MakeCard("漫画引擎", "漫画识别和翻译使用的服务。", mangaCombo));
+  engineLayout->addWidget(MakeCard("目标语言", "字幕和漫画译文使用的语言。", targetRuler));
+  engineLayout->addWidget(MakeCard("源语言", "原文语言。自动会按文字判断。", sourceRuler));
+  engineLayout->addWidget(MakeCard("识别引擎", "视频语音识别使用的服务。", asrRuler));
+  engineLayout->addWidget(MakeCard("翻译引擎", "文本翻译使用的服务。", translateRuler));
+  engineLayout->addWidget(MakeCard("漫画引擎", "漫画识别和翻译使用的服务。", mangaRuler));
   engineLayout->addWidget(MakeCard("宽松模式", "开启后只使用本地 OCR 和机器翻译。", openModeBox));
   engineLayout->addWidget(MakeCard("内置词典", "常见短句先查词典，再交给机器翻译。", openDictBox));
   engineLayout->addStretch();
   pages->addWidget(MakeScroll(enginePage));
 
-  auto langIndex = [](const std::string& code, bool allowAuto) {
-    if (allowAuto && code == "auto") return 0;
-    int offset = allowAuto ? 1 : 0;
-    if (code == "zh") return offset;
-    if (code == "en") return offset + 1;
-    if (code == "ja") return offset + 2;
-    return 0;
-  };
-  auto engineIndex = [](const std::string& code) {
-    if (code == "local") return 1;
-    if (code == "demo") return 2;
-    return 0;
-  };
-  auto engineCode = [](int index) {
-    if (index == 1) return std::string("local");
-    if (index == 2) return std::string("demo");
-    return std::string("deepseek");
-  };
-  auto langCode = [](int index, bool allowAuto) {
-    if (allowAuto) {
-      if (index == 0) return std::string("auto");
-      index -= 1;
-    }
-    if (index == 1) return std::string("en");
-    if (index == 2) return std::string("ja");
-    return std::string("zh");
-  };
-
   const auto& current = settings_.Get();
-  targetCombo->setCurrentIndex(langIndex(current.targetLang, false));
-  sourceCombo->setCurrentIndex(langIndex(current.sourceLang, true));
-  asrCombo->setCurrentIndex(engineIndex(current.asrProvider));
-  translateCombo->setCurrentIndex(engineIndex(current.translateProvider));
-  mangaCombo->setCurrentIndex(engineIndex(current.mangaProvider));
+  targetRuler->SetCurrentValue(U8(current.targetLang));
+  sourceRuler->SetCurrentValue(U8(current.sourceLang));
+  asrRuler->SetCurrentValue(U8(current.asrProvider));
+  translateRuler->SetCurrentValue(U8(current.translateProvider));
+  mangaRuler->SetCurrentValue(U8(current.mangaProvider));
   openModeBox->setChecked(current.openMode);
   openDictBox->setChecked(current.openDict);
 
   auto saveEngine = [&]() {
     auto& settings = settings_.Get();
-    settings.targetLang = langCode(targetCombo->currentIndex(), false);
-    settings.sourceLang = langCode(sourceCombo->currentIndex(), true);
-    settings.asrProvider = engineCode(asrCombo->currentIndex());
-    settings.translateProvider = engineCode(translateCombo->currentIndex());
-    settings.mangaProvider = engineCode(mangaCombo->currentIndex());
+    settings.targetLang = U8s(targetRuler->CurrentValue());
+    settings.sourceLang = U8s(sourceRuler->CurrentValue());
+    settings.asrProvider = U8s(asrRuler->CurrentValue());
+    settings.translateProvider = U8s(translateRuler->CurrentValue());
+    settings.mangaProvider = U8s(mangaRuler->CurrentValue());
     settings.openMode = openModeBox->isChecked();
     settings.openDict = openDictBox->isChecked();
     settings_.Save();
   };
-  QObject::connect(targetCombo, &QComboBox::currentIndexChanged, &window, saveEngine);
-  QObject::connect(sourceCombo, &QComboBox::currentIndexChanged, &window, saveEngine);
-  QObject::connect(asrCombo, &QComboBox::currentIndexChanged, &window, saveEngine);
-  QObject::connect(translateCombo, &QComboBox::currentIndexChanged, &window, [&](int index) {
-    if (engineCode(index) == "deepseek") {
+  targetRuler->SetChangeHandler([&](int) { saveEngine(); });
+  sourceRuler->SetChangeHandler([&](int) { saveEngine(); });
+  asrRuler->SetChangeHandler([&](int) { saveEngine(); });
+  translateRuler->SetChangeHandler([&](int) {
+    if (translateRuler->CurrentValue() == "deepseek") {
       openModeBox->setChecked(false);
     }
     saveEngine();
   });
-  QObject::connect(mangaCombo, &QComboBox::currentIndexChanged, &window, saveEngine);
+  mangaRuler->SetChangeHandler([&](int) { saveEngine(); });
   QObject::connect(openModeBox, &QCheckBox::toggled, &window, saveEngine);
   QObject::connect(openDictBox, &QCheckBox::toggled, &window, saveEngine);
 
@@ -527,6 +384,9 @@ int GuiApp::Run() {
   signupLayout->addWidget(signupHint);
   auto* signupRow = new QHBoxLayout();
   signupRow->setSpacing(8);
+  auto* signupRow2 = new QHBoxLayout();
+  signupRow2->setSpacing(8);
+  int signupCount = 0;
 
   struct CloudRow {
     std::string id;
@@ -573,13 +433,53 @@ int GuiApp::Run() {
     row.status->setObjectName(keys_.HasKey(item.id) ? "keySaved" : "keyMissing");
     auto* signupButton = new QPushButton("申请密钥");
     signupButton->setObjectName("secondary");
+    auto* testButton = new QPushButton("测试链路");
+    testButton->setObjectName("secondary");
     auto* toggle = new QPushButton("密钥");
     toggle->setObjectName("secondary");
     header->addLayout(text, 1);
     header->addWidget(row.status, 0, Qt::AlignVCenter);
-    header->addWidget(signupButton, 0, Qt::AlignVCenter);
-    header->addWidget(toggle, 0, Qt::AlignVCenter);
     cardLayout->addLayout(header);
+    auto* actionHeader = new QHBoxLayout();
+    actionHeader->setSpacing(8);
+    actionHeader->addStretch();
+    if (item.id != "custom") {
+      actionHeader->addWidget(signupButton);
+    }
+    actionHeader->addWidget(testButton);
+    actionHeader->addWidget(toggle);
+    cardLayout->addLayout(actionHeader);
+
+    auto* modelLine = new QLabel("模型列表会在测试链路后显示。带多模态标记的模型可以看图。");
+    modelLine->setObjectName("modelLine");
+    modelLine->setWordWrap(true);
+    cardLayout->addWidget(modelLine);
+
+    QLineEdit* customUrlEdit = nullptr;
+    QLineEdit* customModelEdit = nullptr;
+    QLineEdit* awsRegionEdit = nullptr;
+    if (item.id == "custom") {
+      auto* urlHint = new QLabel("服务地址：填写兼容 OpenAI 的接口地址。");
+      urlHint->setObjectName("cardHint");
+      customUrlEdit = new QLineEdit(U8(settings_.Get().customUrl));
+      customUrlEdit->setPlaceholderText("https://example.com/v1/chat/completions");
+      auto* modelHint = new QLabel("默认模型：自定义服务使用的模型名。");
+      modelHint->setObjectName("cardHint");
+      customModelEdit = new QLineEdit(U8(settings_.Get().customModel));
+      customModelEdit->setPlaceholderText("模型名，可留空后从列表选择");
+      cardLayout->addWidget(urlHint);
+      cardLayout->addWidget(customUrlEdit);
+      cardLayout->addWidget(modelHint);
+      cardLayout->addWidget(customModelEdit);
+    }
+    if (item.id == "aws") {
+      auto* regionHint = new QLabel("区域：AWS Bedrock 区域，例如 us-east-1 或 ap-southeast-1。");
+      regionHint->setObjectName("cardHint");
+      awsRegionEdit = new QLineEdit(U8(settings_.Get().awsRegion));
+      awsRegionEdit->setPlaceholderText("us-east-1");
+      cardLayout->addWidget(regionHint);
+      cardLayout->addWidget(awsRegionEdit);
+    }
 
     row.drawer = new QWidget();
     auto* drawerLayout = new QVBoxLayout(row.drawer);
@@ -621,6 +521,63 @@ int GuiApp::Run() {
     QObject::connect(toggle, &QPushButton::clicked, &window, [drawer]() {
       drawer->setVisible(!drawer->isVisible());
     });
+    QObject::connect(testButton, &QPushButton::clicked, &window, [&, providerId, modelLine, customUrlEdit, customModelEdit, awsRegionEdit, testButton]() {
+      if (customUrlEdit) {
+        settings_.Get().customUrl = U8s(customUrlEdit->text().trimmed());
+      }
+      if (customModelEdit) {
+        settings_.Get().customModel = U8s(customModelEdit->text().trimmed());
+      }
+      if (awsRegionEdit) {
+        settings_.Get().awsRegion = U8s(awsRegionEdit->text().trimmed());
+      }
+      settings_.Save();
+      testButton->setEnabled(false);
+      testButton->setText("正在测试");
+      QApplication::processEvents();
+      auto link = providers.TestLink(providerId);
+      auto models = providers.ListModels(providerId);
+      QString text = link.ok ? U8(link.text) : U8(link.error);
+      if (!models.empty()) {
+        text += "<br>";
+        int shown = 0;
+        for (const auto& model : models) {
+          if (shown >= 8) {
+            text += "还有 " + QString::number(static_cast<int>(models.size()) - shown) + " 个模型未列出。<br>";
+            break;
+          }
+          text += U8(model.displayName) + "  ·  " + (model.multimodal ? "多模态" : "文本");
+          if (!model.modalitySource.empty()) {
+            text += "  ·  " + U8(model.modalitySource);
+          }
+          text += "<br>";
+          shown += 1;
+        }
+      }
+      modelLine->setTextFormat(Qt::RichText);
+      modelLine->setText(text);
+      testButton->setEnabled(true);
+      testButton->setText("测试链路");
+    });
+    if (customUrlEdit) {
+      QObject::connect(customUrlEdit, &QLineEdit::editingFinished, &window, [&, customUrlEdit]() {
+        settings_.Get().customUrl = U8s(customUrlEdit->text().trimmed());
+        settings_.Save();
+      });
+    }
+    if (customModelEdit) {
+      QObject::connect(customModelEdit, &QLineEdit::editingFinished, &window, [&, customModelEdit, providerId]() {
+        settings_.Get().customModel = U8s(customModelEdit->text().trimmed());
+        settings_.Get().providerModels[providerId] = settings_.Get().customModel;
+        settings_.Save();
+      });
+    }
+    if (awsRegionEdit) {
+      QObject::connect(awsRegionEdit, &QLineEdit::editingFinished, &window, [&, awsRegionEdit]() {
+        settings_.Get().awsRegion = U8s(awsRegionEdit->text().trimmed());
+        settings_.Save();
+      });
+    }
 
     auto* signupChip = new QPushButton(U8(item.displayName));
     signupChip->setObjectName("secondary");
@@ -628,7 +585,16 @@ int GuiApp::Run() {
     signupChip->setIconSize(QSize(18, 18));
     signupChip->setCursor(Qt::PointingHandCursor);
     QObject::connect(signupChip, &QPushButton::clicked, &window, openSignup);
-    signupRow->addWidget(signupChip);
+    if (item.id != "custom") {
+      if (signupCount < 6) {
+        signupRow->addWidget(signupChip);
+      } else {
+        signupRow2->addWidget(signupChip);
+      }
+      signupCount += 1;
+    } else {
+      signupChip->deleteLater();
+    }
     QObject::connect(saveKey, &QPushButton::clicked, &window, [&, providerId, edit]() {
       keys_.SetKey(providerId, U8s(edit->text()));
       keys_.Save();
@@ -645,7 +611,9 @@ int GuiApp::Run() {
     cloudRows.push_back(row);
   }
   signupRow->addStretch();
+  signupRow2->addStretch();
   signupLayout->addLayout(signupRow);
+  signupLayout->addLayout(signupRow2);
   cloudLayout->insertWidget(1, signupCard);
   cloudLayout->addWidget(MakeCard("演示模式", "没有填写密钥时，可以用演示模式先跑通流程，不调用外网。", new QLabel("免费")));
   cloudLayout->addStretch();
@@ -674,8 +642,8 @@ int GuiApp::Run() {
     settings_.Get().mangaProvider = "deepseek";
     settings_.Get().openMode = false;
     settings_.Save();
-    translateCombo->setCurrentIndex(0);
-    mangaCombo->setCurrentIndex(0);
+    translateRuler->SetCurrentValue("deepseek");
+    mangaRuler->SetCurrentValue("deepseek");
     openModeBox->setChecked(false);
   });
   QObject::connect(useLocal, &QPushButton::clicked, &window, [&]() {
@@ -686,8 +654,8 @@ int GuiApp::Run() {
     settings_.Get().translateProvider = "local";
     settings_.Get().mangaProvider = "local";
     settings_.Save();
-    translateCombo->setCurrentIndex(1);
-    mangaCombo->setCurrentIndex(1);
+    translateRuler->SetCurrentValue("local");
+    mangaRuler->SetCurrentValue("local");
   });
 
   auto* translatePage = MakePage();
