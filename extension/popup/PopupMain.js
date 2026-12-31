@@ -9,7 +9,12 @@ async function LoadState() {
     status.textContent = "未连接到本机 LiveSub，请先启动桌面程序并保存令牌。";
     return;
   }
-  status.textContent = state.enabled ? "实时翻译已开启" : "本机服务已连接";
+  const engineName = state.translateProvider === "local" ? "本地大模型" : state.translateProvider === "demo" ? "演示模式" : "DeepSeek";
+  if (state.openMode) {
+    status.textContent = (state.enabled ? "实时翻译已开启" : "本机服务已连接") + "。当前使用本地机器翻译。";
+  } else {
+    status.textContent = (state.enabled ? "实时翻译已开启" : "本机服务已连接") + "。当前引擎：" + engineName;
+  }
   toggleBtn.textContent = state.enabled ? "关闭实时翻译" : "开启实时翻译";
   document.getElementById("targetLang").value = state.targetLang || "zh";
   document.getElementById("openModeBtn").textContent = state.openMode ? "关闭宽松模式" : "开启宽松模式";
@@ -55,8 +60,11 @@ document.getElementById("targetLang").addEventListener("change", async (event) =
 });
 
 document.getElementById("engineSelect").addEventListener("change", async (event) => {
-  await chrome.runtime.sendMessage({ type: "SetEngine", engine: event.target.value });
+  const result = await chrome.runtime.sendMessage({ type: "SetEngine", engine: event.target.value });
   await LoadState();
+  if (result && result.available === false) {
+    document.getElementById("status").textContent = "本地大模型还没有就绪，当前引擎没有改。";
+  }
 });
 
 document.getElementById("replacePageBtn").addEventListener("click", async () => {

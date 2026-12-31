@@ -247,8 +247,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           return;
         }
       }
-      await Api("/v1/settings", { translateProvider: engine, mangaProvider: engine });
-      sendResponse({ engine, available: true });
+      const settings = { translateProvider: engine, mangaProvider: engine, openMode: false };
+      if (engine === "deepseek" || engine === "demo" || engine === "local") {
+        settings.asrProvider = engine;
+      }
+      await Api("/v1/settings", settings);
+      sendResponse({ engine, available: true, openMode: false });
       return;
     }
     if (message.type === "SetTargetLang") {
