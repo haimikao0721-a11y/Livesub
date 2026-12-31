@@ -309,7 +309,7 @@ int GuiApp::Run() {
       {"deepseek", "gemini", "openai", "aliyun", "local", "demo"});
   QStringList translateLabels = {
       "DeepSeek", "Kimi", "Google Gemini", "OpenAI", "Claude", "阿里云", "AWS", "Groq", "Mistral",
-      "OpenRouter", "xAI", "自定义服务", "本地大模型", "演示模式"};
+      "OpenRouter", "SpaceXSI", "自定义服务", "本地大模型", "演示模式"};
   QStringList translateValues = {
       "deepseek", "kimi", "gemini", "openai", "claude", "aliyun", "aws", "groq", "mistral",
       "openrouter", "xai", "custom", "local", "demo"};

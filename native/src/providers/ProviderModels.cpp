@@ -180,7 +180,7 @@ static std::vector<ModelInfo> FallbackModels(const std::string& providerId) {
     return {MakeModel("openai/gpt-4o-mini", "openai/gpt-4o-mini", true, "内置目录")};
   }
   if (providerId == "xai") {
-    return {MakeModel("grok-4", "grok-4", true, "内置目录")};
+    return {MakeModel("grok-4.7", "grok-4.7", true, "内置目录")};
   }
   return {};
 }
@@ -200,7 +200,7 @@ static std::string ChatUrlFor(const std::string& providerId, const SettingsStore
   if (providerId == "groq") return "https://api.groq.com/openai/v1/chat/completions";
   if (providerId == "mistral") return "https://api.mistral.ai/v1/chat/completions";
   if (providerId == "openrouter") return "https://openrouter.ai/api/v1/chat/completions";
-  if (providerId == "xai") return "https://api.x.ai/v1/chat/completions";
+  if (providerId == "xai") return "https://api.grok.com/v1/chat/completions";
   if (providerId == "custom") return NormalizeChatUrl(settings.Get().customUrl);
   if (providerId == "local") return settings.Get().localLlmUrl;
   return "";
@@ -218,6 +218,9 @@ static std::string ModelsUrlFor(const std::string& providerId, const SettingsSto
   }
   if (providerId == "deepseek") {
     return "https://api.deepseek.com/models";
+  }
+  if (providerId == "xai") {
+    return "https://api.grok.com/v1/language-models";
   }
   return ModelsUrlFromChat(ChatUrlFor(providerId, settings));
 }

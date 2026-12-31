@@ -19,7 +19,7 @@ std::vector<ProviderInfo> ProviderHub::ListProviders() const {
       {"groq", "Groq", "低到中", "OpenAI 兼容接口，适合快速翻译", false, true, false},
       {"mistral", "Mistral", "中", "OpenAI 兼容接口，部分模型支持看图", false, true, true},
       {"openrouter", "OpenRouter", "中", "一个密钥可调用多家模型", false, true, true},
-      {"xai", "xAI", "中到高", "Grok 系列模型，部分支持看图", false, true, true},
+      {"xai", "SpaceXSI", "中到高", "SpaceX Super Intelligence 的 Grok 模型，部分支持看图", false, true, true},
       {"custom", "自定义服务", "自定", "填写兼容 OpenAI 的地址、密钥和模型", false, true, true},
       {"local", "本地大模型", "无按次费用", "可选。电脑带得动时再安装，默认不打包模型", true, true, true},
       {"demo", "演示模式", "免费", "无密钥时用于跑通流程，不调用外网", true, true, true},
@@ -82,7 +82,7 @@ ProviderResult ProviderHub::Translate(const std::string& providerId, const Trans
     } else if (providerId == "groq") url = "https://api.groq.com/openai/v1/chat/completions";
     else if (providerId == "mistral") url = "https://api.mistral.ai/v1/chat/completions";
     else if (providerId == "openrouter") url = "https://openrouter.ai/api/v1/chat/completions";
-    else if (providerId == "xai") url = "https://api.x.ai/v1/chat/completions";
+    else if (providerId == "xai") url = "https://api.grok.com/v1/chat/completions";
     else url = NormalizeChatUrl(settings_.Get().customUrl);
     std::string key = keyStore_.GetKey(providerId);
     if (providerId == "custom" && key.empty()) {
@@ -113,7 +113,7 @@ ProviderResult ProviderHub::ReadManga(const std::string& providerId, const Visio
       url = "https://bedrock-runtime." + region + ".amazonaws.com/openai/v1/chat/completions";
     } else if (providerId == "mistral") url = "https://api.mistral.ai/v1/chat/completions";
     else if (providerId == "openrouter") url = "https://openrouter.ai/api/v1/chat/completions";
-    else if (providerId == "xai") url = "https://api.x.ai/v1/chat/completions";
+    else if (providerId == "xai") url = "https://api.grok.com/v1/chat/completions";
     else url = NormalizeChatUrl(settings_.Get().customUrl);
     std::string key = keyStore_.GetKey(providerId);
     if (providerId == "custom" && key.empty()) {
