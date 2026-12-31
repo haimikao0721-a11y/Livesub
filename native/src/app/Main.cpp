@@ -4,6 +4,7 @@
 #include "Engine.h"
 #include "HttpClient.h"
 #include "KeyStore.h"
+#include "LanguageStore.h"
 #include "LocalServer.h"
 #include "OverlayWindow.h"
 #include "Providers.h"
@@ -35,6 +36,7 @@ int main(int argc, char** argv) {
   KeyStore keys(JoinPath(dataDir, "keys.bin"));
   CacheStore cache(JoinPath(dataDir, "cache.sqlite"));
   settings.Load();
+  LoadSharedLanguages(settings.Get().uiLang);
   keys.Load();
   if (!cache.Open()) {
     std::cerr << "无法打开缓存数据库\n";

@@ -184,6 +184,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       let translateProvider = "deepseek";
       let localLlmAvailable = false;
       let localLlmModel = "";
+      let uiLang = "zh";
+      let languages = null;
       if (connected) {
         const boot = await Api("/v1/bootstrap");
         openMode = !!(boot.settings && boot.settings.openMode);
@@ -191,6 +193,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         translateProvider = (boot.settings && boot.settings.translateProvider) || "deepseek";
         localLlmAvailable = !!(boot.localLlm && boot.localLlm.available);
         localLlmModel = (boot.localLlm && boot.localLlm.model) || "";
+        uiLang = (boot.settings && boot.settings.uiLang) || "zh";
+        languages = boot.languages || null;
+        if (boot.settings && boot.settings.targetLang) {
+          targetLang = boot.settings.targetLang;
+        }
       }
       sendResponse({
         connected,
@@ -202,6 +209,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         translateProvider,
         localLlmAvailable,
         localLlmModel,
+        uiLang,
+        languages,
       });
       return;
     }

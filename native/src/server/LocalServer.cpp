@@ -1,6 +1,7 @@
 #include "LocalServer.h"
 
 #include "JsonUtil.h"
+#include "LanguageStore.h"
 
 #include <httplib.h>
 #include <nlohmann/json.hpp>
@@ -24,8 +25,8 @@ static void WriteUnauthorized(TraceLog& traceLog, httplib::Response& response) {
       {"ok", false},
       {"traceId", traceId},
       {"errorCode", "UNAUTHORIZED"},
-      {"notice", "本机令牌不正确。当前请求没有被处理，你可以重新连接 LiveSub 服务。"},
-      {"action", "在插件里重新填写本机端口和令牌。"},
+      {"notice", SharedLanguages().Text("noticeUnauthorized")},
+      {"action", SharedLanguages().Text("noticeUnauthorizedAction")},
   };
   traceLog.Write("error", traceId, "auth", "unauthorized", 0, body["notice"]);
   response.status = 401;
@@ -75,6 +76,15 @@ bool LocalServer::Start() {
       response.set_content(body.dump(), "application/json");
     });
 
+    server->Get("/v1/languages", [this](const httplib::Request& request, httplib::Response& response) {
+      if (!CheckToken(request, token_)) {
+        WriteUnauthorized(traceLog_, response);
+        return;
+      }
+      SharedLanguages().Load(settings_.Get().uiLang);
+      response.set_content(SharedLanguages().ToPublicJson().dump(), "application/json");
+    });
+
     server->Get("/v1/bootstrap", [this](const httplib::Request& request, httplib::Response& response) {
       if (!CheckToken(request, token_)) {
         WriteUnauthorized(traceLog_, response);
@@ -94,10 +104,12 @@ bool LocalServer::Start() {
         });
       }
       bool localAvailable = providers_.LocalLlmAvailable();
+      SharedLanguages().SetUiLang(settings_.Get().uiLang);
       json body = {
           {"settings", settings_.ToPublicJson()},
           {"providers", providers},
           {"cacheCount", cache_.CountCues()},
+          {"languages", SharedLanguages().ToPublicJson()},
           {"localLlm",
            {{"available", localAvailable},
             {"url", settings_.Get().localLlmUrl},
@@ -114,6 +126,7 @@ bool LocalServer::Start() {
       try {
         settings_.ApplyPublicJson(json::parse(request.body));
         settings_.Save();
+        LoadSharedLanguages(settings_.Get().uiLang);
         response.set_content(settings_.ToPublicJson().dump(), "application/json");
       } catch (...) {
         std::string traceId = traceLog_.NewTraceId();

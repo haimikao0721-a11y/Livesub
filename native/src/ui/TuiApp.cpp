@@ -2,6 +2,7 @@
 
 #include "AppPaths.h"
 #include "HttpClient.h"
+#include "LanguageStore.h"
 #include "Providers.h"
 
 #include <map>
@@ -112,157 +113,32 @@ TuiApp::TuiApp(
     : settings_(settings), keys_(keys), cache_(cache), engine_(engine), server_(server), traceLog_(traceLog) {}
 
 std::string TuiApp::Text(const char* key) const {
-  const std::string lang = settings_.Get().uiLang;
-  static const std::map<std::string, std::map<std::string, std::string>> table = {
-      {"zh",
-       {{"title", "LiveSub"},
-        {"running", "本机服务运行中"},
-        {"homeHint", "用方向键选择，按 Enter 打开。浏览器加载 extension 后，把端口和令牌填进插件。"},
-        {"tokenPath", "令牌文件"},
-        {"extension", "插件目录"},
-        {"copyHint", "按 C 复制令牌"},
-        {"menuEngine", "语言和引擎"},
-        {"menuKeys", "API 密钥"},
-        {"menuTranslate", "试译一句"},
-        {"menuCache", "缓存"},
-        {"menuStyle", "字幕样式"},
-        {"menuReview", "运行复查"},
-        {"menuProviders", "服务商说明"},
-        {"menuLocal", "本地大模型"},
-        {"footer", "↑↓ 选择   Enter 打开   Esc 返回   C 复制令牌   ? 快捷键   Q 退出"},
-        {"target", "目标语言"},
-        {"source", "源语言"},
-        {"asr", "识别引擎"},
-        {"translate", "翻译引擎"},
-        {"manga", "漫画引擎"},
-        {"openMode", "宽松模式"},
-        {"openDict", "内置词典"},
-        {"on", "开"},
-        {"off", "关"},
-        {"keysHint", "选择服务商后按 Enter，输入密钥再按 Enter 保存。留空并回车会清除。"},
-        {"saved", "已保存到本机。"},
-        {"translateHint", "输入原文后按 Enter。结果会显示在下方。"},
-        {"cacheCount", "缓存字幕条数"},
-        {"cacheOn", "开启缓存"},
-        {"cacheOff", "关闭缓存"},
-        {"cacheClear", "清空缓存"},
-        {"reviewHint", "选择一条最近记录，按 Enter 查看。"},
-        {"localHint", "本地大模型是可选项，默认不安装。"},
-        {"helpTitle", "快捷键"},
-        {"helpBody", "方向键移动，Enter 确认，Esc 返回上一层，C 复制令牌，Q 退出。"},
-        {"copied", "令牌已复制。"},
-        {"cacheAsk", "是否开启本地缓存？按 Y 开启，按 N 关闭。缓存只保存在这台电脑。"},
-        {"noTrace", "还没有可复查的运行记录。"},
-        {"styleSize", "字号"},
-        {"styleBottom", "底部偏移"}}},
-      {"en",
-       {{"title", "LiveSub"},
-        {"running", "Local service running"},
-        {"homeHint", "Use arrows to choose, Enter to open. Load the extension folder, then paste the port and token."},
-        {"tokenPath", "Token file"},
-        {"extension", "Extension folder"},
-        {"copyHint", "Press C to copy the token"},
-        {"menuEngine", "Language and engine"},
-        {"menuKeys", "API keys"},
-        {"menuTranslate", "Translate one line"},
-        {"menuCache", "Cache"},
-        {"menuStyle", "Subtitle style"},
-        {"menuReview", "Run review"},
-        {"menuProviders", "Providers"},
-        {"menuLocal", "Local model"},
-        {"footer", "Arrows move   Enter open   Esc back   C copy token   ? help   Q quit"},
-        {"target", "Target language"},
-        {"source", "Source language"},
-        {"asr", "Speech engine"},
-        {"translate", "Translate engine"},
-        {"manga", "Manga engine"},
-        {"openMode", "Open mode"},
-        {"openDict", "Built-in dictionary"},
-        {"on", "On"},
-        {"off", "Off"},
-        {"keysHint", "Select a provider, press Enter, type the key, then Enter to save. Empty Enter clears it."},
-        {"saved", "Saved on this computer."},
-        {"translateHint", "Type a sentence and press Enter. The result appears below."},
-        {"cacheCount", "Cached subtitle lines"},
-        {"cacheOn", "Turn cache on"},
-        {"cacheOff", "Turn cache off"},
-        {"cacheClear", "Clear cache"},
-        {"reviewHint", "Select a recent run and press Enter."},
-        {"localHint", "A local large model is optional and is not installed by default."},
-        {"helpTitle", "Shortcuts"},
-        {"helpBody", "Arrows move, Enter confirms, Esc goes back, C copies the token, Q quits."},
-        {"copied", "Token copied."},
-        {"cacheAsk", "Turn on local cache? Press Y for yes, N for no. Cache stays on this computer."},
-        {"noTrace", "There is no run record to review yet."},
-        {"styleSize", "Font size"},
-        {"styleBottom", "Bottom offset"}}},
-      {"ja",
-       {{"title", "LiveSub"},
-        {"running", "ローカルサービス実行中"},
-        {"homeHint", "矢印で選び、Enter で開きます。extension を読み込み、ポートとトークンを入力してください。"},
-        {"tokenPath", "トークンファイル"},
-        {"extension", "拡張機能フォルダー"},
-        {"copyHint", "C でトークンをコピー"},
-        {"menuEngine", "言語とエンジン"},
-        {"menuKeys", "API キー"},
-        {"menuTranslate", "一文を翻訳"},
-        {"menuCache", "キャッシュ"},
-        {"menuStyle", "字幕スタイル"},
-        {"menuReview", "実行の確認"},
-        {"menuProviders", "サービス説明"},
-        {"menuLocal", "ローカルモデル"},
-        {"footer", "↑↓ 選択   Enter 開く   Esc 戻る   C トークンコピー   ? ヘルプ   Q 終了"},
-        {"target", "翻訳先"},
-        {"source", "原文言語"},
-        {"asr", "認識エンジン"},
-        {"translate", "翻訳エンジン"},
-        {"manga", "漫画エンジン"},
-        {"openMode", "オープンモード"},
-        {"openDict", "内蔵辞書"},
-        {"on", "オン"},
-        {"off", "オフ"},
-        {"keysHint", "サービスを選び Enter、キーを入力して Enter で保存します。空のまま Enter で削除します。"},
-        {"saved", "このパソコンに保存しました。"},
-        {"translateHint", "原文を入力して Enter。結果は下に表示されます。"},
-        {"cacheCount", "キャッシュ件数"},
-        {"cacheOn", "キャッシュをオン"},
-        {"cacheOff", "キャッシュをオフ"},
-        {"cacheClear", "キャッシュを消去"},
-        {"reviewHint", "最近の記録を選び Enter で表示します。"},
-        {"localHint", "ローカル大規模モデルは任意で、初期状態では入りません。"},
-        {"helpTitle", "ショートカット"},
-        {"helpBody", "矢印で移動、Enter で決定、Esc で戻る、C でトークンをコピー、Q で終了。"},
-        {"copied", "トークンをコピーしました。"},
-        {"cacheAsk", "ローカルキャッシュをオンにしますか？ Y でオン、N でオフ。"},
-        {"noTrace", "確認できる実行記録はまだありません。"},
-        {"styleSize", "文字サイズ"},
-        {"styleBottom", "下からの位置"}}},
-  };
-  std::string use = table.count(lang) ? lang : "zh";
-  auto found = table.at(use).find(key);
-  if (found == table.at(use).end()) {
-    return key;
-  }
-  return found->second;
+  SharedLanguages().SetUiLang(settings_.Get().uiLang);
+  std::string name = key;
+  if (name == "homeHint") return SharedLanguages().Text("homeHintTui");
+  if (name == "translate") return SharedLanguages().Text("translateMenu");
+  if (name == "reviewHint") return SharedLanguages().Text("reviewHintTui");
+  if (name == "localHint") return SharedLanguages().Text("localHintTui");
+  return SharedLanguages().Text(name);
 }
 
 std::string TuiApp::LangName(const std::string& code) const {
-  if (code == "zh") return settings_.Get().uiLang == "en" ? "Chinese" : settings_.Get().uiLang == "ja" ? "中国語" : "中文";
-  if (code == "en") return settings_.Get().uiLang == "ja" ? "英語" : settings_.Get().uiLang == "zh" ? "英语" : "English";
-  if (code == "ja") return settings_.Get().uiLang == "en" ? "Japanese" : settings_.Get().uiLang == "zh" ? "日语" : "日本語";
-  if (code == "auto") return settings_.Get().uiLang == "en" ? "Auto" : settings_.Get().uiLang == "ja" ? "自動" : "自动";
-  return code;
+  SharedLanguages().SetUiLang(settings_.Get().uiLang);
+  return SharedLanguages().LangName(code);
 }
 
 std::string TuiApp::EngineName(const std::string& code) const {
   if (code == "deepseek") return "DeepSeek";
   if (code == "local") return Text("menuLocal");
-  if (code == "demo") return settings_.Get().uiLang == "en" ? "Demo" : settings_.Get().uiLang == "ja" ? "デモ" : "演示模式";
+  if (code == "demo") return Text("nameDemo");
   if (code == "kimi") return "Kimi";
   if (code == "gemini") return "Gemini";
   if (code == "openai") return "OpenAI";
+  if (code == "aliyun") return Text("nameAliyun");
+  if (code == "custom") return Text("nameCustom");
   return code;
 }
+
 
 std::string TuiApp::TokenText() const {
   return ReadTextFile(JoinPath(GetAppDataDir(), "token.txt"));
@@ -322,9 +198,10 @@ void TuiApp::DrawEngine() {
       Text("manga") + "    " + EngineName(settings.mangaProvider),
       Text("openMode") + "    " + (settings.openMode ? Text("on") : Text("off")),
       Text("openDict") + "    " + (settings.openDict ? Text("on") : Text("off")),
+      Text("uiLangMenu") + "    " + LangName(settings.uiLang),
   };
   console_.WriteAt(2, 3, Text("menuEngine"), 5);
-  console_.WriteAt(2, 4, settings_.Get().uiLang == "en" ? "Left/Right changes the selected row." : "左右键修改当前这一行。", 2);
+  console_.WriteAt(2, 4, Text("leftRightRow"), 2);
   for (int index = 0; index < static_cast<int>(rows.size()); ++index) {
     console_.WriteAt(2, 6 + index, (index == field_ ? "> " : "  ") + rows[index], index == field_ ? 1 : 0);
   }
@@ -375,7 +252,7 @@ void TuiApp::DrawTranslate() {
 void TuiApp::DrawStyle() {
   const auto& overlay = settings_.Get().overlay;
   console_.WriteAt(2, 3, Text("menuStyle"), 5);
-  console_.WriteAt(2, 4, settings_.Get().uiLang == "en" ? "Left/Right changes the value." : "左右键修改数值。", 2);
+  console_.WriteAt(2, 4, Text("leftRightValue"), 2);
   console_.WriteAt(2, 6, std::string(field_ == 0 ? "> " : "  ") + Text("styleSize") + "    " + std::to_string(overlay.fontSize), field_ == 0 ? 1 : 0);
   console_.WriteAt(2, 7, std::string(field_ == 1 ? "> " : "  ") + Text("styleBottom") + "    " + std::to_string(overlay.bottomOffset), field_ == 1 ? 1 : 0);
 }
@@ -439,7 +316,7 @@ void TuiApp::Draw() {
 void TuiApp::ChangeField(int delta) {
   auto& settings = settings_.Get();
   auto cycleLang = [&](std::string& value, bool allowAuto) {
-    std::vector<std::string> items = allowAuto ? std::vector<std::string>{"auto", "zh", "en", "ja"} : std::vector<std::string>{"zh", "en", "ja"};
+    std::vector<std::string> items = allowAuto ? SharedLanguages().SourceCodes() : SharedLanguages().TargetCodes();
     int index = 0;
     for (int i = 0; i < static_cast<int>(items.size()); ++i) {
       if (items[i] == value) index = i;
@@ -467,6 +344,10 @@ void TuiApp::ChangeField(int delta) {
     else if (field_ == 4) cycleEngine(settings.mangaProvider);
     else if (field_ == 5) settings.openMode = !settings.openMode;
     else if (field_ == 6) settings.openDict = !settings.openDict;
+    else if (field_ == 7) {
+      cycleLang(settings.uiLang, false);
+      LoadSharedLanguages(settings.uiLang);
+    }
     settings_.Save();
   } else if (screen_ == ScreenStyle) {
     if (field_ == 0) settings.overlay.fontSize += delta;
@@ -482,7 +363,7 @@ void TuiApp::SubmitDraft() {
     if (draft_.empty()) return;
     auto cue = engine_.TranslateText(draft_, settings_.Get().sourceLang);
     resultText_ = cue.translatedText;
-    notice_ = settings_.Get().uiLang == "en" ? "Translation finished." : settings_.Get().uiLang == "ja" ? "翻訳が終わりました。" : "翻译已完成。";
+    notice_ = Text("translateDone");
     return;
   }
   if (screen_ == ScreenKeys) {
@@ -601,7 +482,7 @@ void TuiApp::HandleKey(const TuiKey& key) {
     if (screen_ == ScreenHome) selected_ = (selected_ + 1) % HOME_COUNT;
     else {
       int limit = 0;
-      if (screen_ == ScreenEngine) limit = 6;
+      if (screen_ == ScreenEngine) limit = 7;
       else if (screen_ == ScreenKeys) limit = 5;
       else if (screen_ == ScreenCache) limit = 2;
       else if (screen_ == ScreenStyle) limit = 1;
@@ -652,6 +533,7 @@ void TuiApp::AskCacheFirstTime() {
 }
 
 int TuiApp::Run() {
+  LoadSharedLanguages(settings_.Get().uiLang);
   if (!console_.Start()) {
     return 1;
   }

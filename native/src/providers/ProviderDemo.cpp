@@ -1,13 +1,11 @@
 #include "ProviderInternal.h"
 
+#include "LanguageStore.h"
+
 #include <sstream>
 
 std::string LangName(const std::string& code) {
-  if (code == "zh") return "中文";
-  if (code == "en") return "英语";
-  if (code == "ja") return "日语";
-  if (code == "auto") return "自动检测";
-  return code;
+  return SharedLanguages().LangName(code);
 }
 
 ProviderResult DemoAsr(const AsrRequest& request) {

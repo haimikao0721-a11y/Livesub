@@ -1,6 +1,7 @@
 #include "ProviderInternal.h"
 
 #include "JsonUtil.h"
+#include "LanguageStore.h"
 
 #include <nlohmann/json.hpp>
 
@@ -14,7 +15,7 @@ ProviderResult OpenAiCompatTranslate(
     const TranslateRequest& request) {
   ProviderResult result;
   if (apiKey.empty()) {
-    result.error = "缺少 API 密钥";
+    result.error = SharedLanguages().Text("missingApiKey");
     return result;
   }
   json body = {
@@ -53,7 +54,7 @@ ProviderResult OpenAiCompatVision(
     const VisionRequest& request) {
   ProviderResult result;
   if (apiKey.empty()) {
-    result.error = "缺少 API 密钥";
+    result.error = SharedLanguages().Text("missingApiKey");
     return result;
   }
   std::string dataUrl = "data:" + request.mimeType + ";base64," + Base64Encode(request.imageBytes);
