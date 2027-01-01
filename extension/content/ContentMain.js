@@ -16,7 +16,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     enabled = !!message.enabled;
     bilingual = !!message.bilingual;
     if (toggleBtn) {
-      toggleBtn.textContent = enabled ? "LiveSub 开" : "LiveSub";
+      toggleBtn.textContent = "LiveSub";
+      toggleBtn.classList.toggle("livesub-on", enabled);
     }
     if (enabled) {
       mangaDoneKeys = new Set();
@@ -53,7 +54,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
     ClearMangaCovers();
     mangaDoneKeys = new Set();
-    RestorePageText();
     return;
   }
   if (message.type === "ReplacePageText") {
@@ -110,7 +110,8 @@ chrome.runtime.sendMessage({ type: "GetState" }, (state) => {
   enabled = true;
   bilingual = !!state.bilingual;
   if (toggleBtn) {
-    toggleBtn.textContent = "LiveSub 开";
+    toggleBtn.textContent = "LiveSub";
+    toggleBtn.classList.add("livesub-on");
   }
   ProcessManga();
   if (livesubTopFrame) {

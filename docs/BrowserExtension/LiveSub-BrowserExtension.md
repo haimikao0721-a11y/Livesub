@@ -17,7 +17,7 @@
 - tag4: `content/ContentMain.js`：页面消息入口
 - tag5: `content/PageTextReplace.js`：收集并替换当前可见文字，页面更新后继续替换新文字
 - tag6: `content/MediaPipeline.js`：读取字幕轨、预拆音轨，并按播放时间显示字幕
-- tag7: `popup/PopupMain.js`：连接、语言、宽松模式、内置词典和可选本地大模型
+- tag7: `popup/PopupMain.js`：连接、语言、宽松模式、内置词典和可选本地大模型。弹窗按连接、实时翻译、网页文字和模式分开
 - tag8: `offscreen/OffscreenMain.js`：页内录音和音轨预分析，并转成识别接口需要的 WAV
 
 ### tag3: 使用顺序
@@ -29,6 +29,7 @@
 - tag6: 电脑带得动时，可以改用可选的本地大模型
 - tag7: 需要时可以替换当前可见网页文字，页面更新后会继续替换新出现的文字，也可以再恢复原文
 - tag8: 看视频时会同时尝试字幕轨、音轨预分析和页内采集，以适配不同网站
+- tag9: 关闭实时翻译只收起字幕和漫画覆盖，已经替换的网页文字会保留，需要时再恢复原文
 
 ## English
 
@@ -47,7 +48,7 @@ This document describes the LiveSub browser extension modules. Chinese comes fir
 - tag4: `content/ContentMain.js`: page message entry
 - tag5: `content/PageTextReplace.js`: collect and replace visible page text, then keep replacing text that appears later
 - tag6: `content/MediaPipeline.js`: read caption tracks, prefetch audio, and show cues by playback time
-- tag7: `popup/PopupMain.js`: connection, language, open mode, built-in dictionary, and optional local large model
+- tag7: `popup/PopupMain.js`: connection, language, open mode, built-in dictionary, and optional local large model. The popup groups connection, live translation, page text, and mode
 - tag8: `offscreen/OffscreenMain.js`: in-tab recording and audio prefetch, converted to WAV for recognition
 
 ### tag3: Usage order
@@ -59,3 +60,4 @@ This document describes the LiveSub browser extension modules. Chinese comes fir
 - tag6: When the computer can run it, the optional local large model can be selected
 - tag7: Visible page text can be replaced when needed, newly appearing text keeps being replaced, and the original text can be restored
 - tag8: While watching video, LiveSub tries caption tracks, audio prefetch, and tab capture so different sites can still work
+- tag9: Turning live translation off only clears subtitles and manga covers. Replaced page text stays until it is restored

@@ -15,6 +15,7 @@ function EnsureUi() {
     toggleBtn = document.createElement("button");
     toggleBtn.id = "livesub-toggle-btn";
     toggleBtn.textContent = "LiveSub";
+    toggleBtn.classList.toggle("livesub-on", enabled);
     toggleBtn.addEventListener("click", () => {
       chrome.runtime.sendMessage({ type: "Toggle" });
     });
