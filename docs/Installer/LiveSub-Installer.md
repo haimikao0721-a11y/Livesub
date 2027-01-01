@@ -10,6 +10,7 @@
 - tag2: 安装时可以选择安装位置
 - tag3: 安装时可以选择首选语言：中文、英语、日语、韩语、西班牙语、法语、德语、俄语
 - tag4: 首选语言会写入 `uiLang`，并作为默认目标语言
+- tag6: 装到已经安装过的位置时，会换成安装包里的程序文件，并保留本机设置、密钥和缓存
 
 ### tag2: 生成
 - tag1: 先运行 `scripts/build.ps1`
@@ -28,6 +29,9 @@
 - tag2: 启动安装目录中的 `app/LiveSub.exe`
 - tag3: 在浏览器加载安装目录中的 `extension/`
 - tag4: 静默安装可用 `setup-livesub.ps1 -Silent -InstallDir <path> -UiLang zh`
+- tag5: 再次安装到同一位置时，先关掉该位置正在运行的 LiveSub，再替换 `app/`、`extension/`、`helpers/`、`docs/` 和 `locales/`
+- tag6: `%APPDATA%\LiveSub` 里的设置、密钥、令牌、缓存和自行插入的语言包会保留
+- tag7: 更新时不会把已经选好的目标语言改回安装语言
 
 ## English
 
@@ -39,6 +43,7 @@ This document describes the lightweight LiveSub installer. Chinese comes first, 
 - tag2: The installer lets the user choose the install location
 - tag3: The installer lets the user choose a preferred language: Chinese, English, Japanese, Korean, Spanish, French, German, or Russian
 - tag4: The preferred language is saved as `uiLang` and used as the default target language
+- tag6: Installing into a folder that already has LiveSub replaces the program files and keeps local settings, keys, and cache
 
 ### tag2: Build
 - tag1: Run `scripts/build.ps1` first
@@ -57,3 +62,6 @@ This document describes the lightweight LiveSub installer. Chinese comes first, 
 - tag2: Start `app/LiveSub.exe` from the install folder
 - tag3: Load `extension/` from the install folder in the browser
 - tag4: Silent install can use `setup-livesub.ps1 -Silent -InstallDir <path> -UiLang zh`
+- tag5: Installing again into the same folder closes LiveSub from that folder, then replaces `app/`, `extension/`, `helpers/`, `docs/`, and `locales/`
+- tag6: Settings, keys, token, cache, and inserted language packs in `%APPDATA%\LiveSub` are kept
+- tag7: An update does not change a target language that was already chosen back to the installer language

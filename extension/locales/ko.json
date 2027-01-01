@@ -223,6 +223,8 @@
     "install": "설치",
     "cancel": "취소",
     "installDone": "설치가 끝났습니다. LiveSub를 실행한 뒤 extension 폴더를 불러오세요.",
+    "installUpdated": "현재 설치 파일로 업데이트했습니다. 설정, 키, 캐시는 그대로입니다. extension 폴더를 다시 불러오세요.",
+    "installCloseFailed": "LiveSub가 아직 실행 중이라 설치 위치의 프로그램을 바꾸지 않았습니다. LiveSub를 닫고 다시 설치하세요.",
     "payloadMissing": "설치 파일 내용이 완전하지 않습니다.",
     "noticeAsrKeyMissing": "인식 키가 아직 없습니다. 지금은 데모 모드로 이어갑니다. 나중에 설정에서 키를 넣을 수 있습니다.",
     "noticeAsrFallbackLocal": "인식 서비스를 쓸 수 없습니다. 로컬 엔진으로 바꿨습니다.",

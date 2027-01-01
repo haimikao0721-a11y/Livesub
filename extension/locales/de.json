@@ -223,6 +223,8 @@
     "install": "Installieren",
     "cancel": "Abbrechen",
     "installDone": "Installation abgeschlossen. Starten Sie LiveSub und laden Sie den Ordner extension.",
+    "installUpdated": "Auf dieses Installationspaket aktualisiert. Einstellungen, Schlüssel und Cache bleiben erhalten. Laden Sie den Ordner extension neu.",
+    "installCloseFailed": "LiveSub läuft noch, deshalb wurde das installierte Programm nicht ersetzt. Schließen Sie LiveSub und installieren Sie erneut.",
     "payloadMissing": "Der Inhalt des Installationspakets ist unvollständig.",
     "noticeAsrKeyMissing": "Es ist noch kein Erkennungsschlüssel gesetzt. Der Demomodus wird vorerst genutzt. Sie können den Schlüssel später in den Einstellungen eintragen.",
     "noticeAsrFallbackLocal": "Die Spracherkennung ist nicht verfügbar. Die lokale Engine wird verwendet.",
