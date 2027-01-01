@@ -22,7 +22,6 @@ QString GuiStyleSheet() {
   return QStringLiteral(
       "QMainWindow, QWidget#root { background: #f4f6f8; color: #1c2128; font-family: 'Microsoft YaHei UI', 'Malgun Gothic', 'Yu Gothic UI', 'Segoe UI', sans-serif; font-size: 14px; }"
       "QWidget#sidebar { background: #eef2f6; }"
-      "QLabel#brandTitle { font-size: 16px; font-weight: 600; }"
       "QLabel#groupLabel { color: #667085; font-size: 11px; font-weight: 600; padding: 10px 12px 4px 12px; }"
       "QPushButton#navItem { background: transparent; color: #1c2128; border: none; border-radius: 8px; text-align: left; padding: 8px 12px; }"
       "QPushButton#navItem:hover { background: #e5edf7; }"
