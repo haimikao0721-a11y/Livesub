@@ -15,7 +15,7 @@
 - tag2: `content/OverlayUi.js`：字幕层和页面按钮
 - tag3: `content/MangaOverlay.js`：可见漫画识别与覆盖
 - tag4: `content/ContentMain.js`：页面消息入口
-- tag5: `content/PageTextReplace.js`：收集并替换当前可见文字
+- tag5: `content/PageTextReplace.js`：收集并替换当前可见文字，页面更新后继续替换新文字
 - tag6: `content/MediaPipeline.js`：读取字幕轨、预拆音轨，并按播放时间显示字幕
 - tag7: `popup/PopupMain.js`：连接、语言、宽松模式、内置词典和可选本地大模型
 - tag8: `offscreen/OffscreenMain.js`：页内录音和音轨预分析，并转成识别接口需要的 WAV
@@ -27,7 +27,7 @@
 - tag4: 需要时再打开宽松模式
 - tag5: 宽松模式里可以按需开关内置词典
 - tag6: 电脑带得动时，可以改用可选的本地大模型
-- tag7: 需要时可以替换当前可见网页文字，也可以再恢复原文
+- tag7: 需要时可以替换当前可见网页文字，页面更新后会继续替换新出现的文字，也可以再恢复原文
 - tag8: 看视频时会同时尝试字幕轨、音轨预分析和页内采集，以适配不同网站
 
 ## English
@@ -45,7 +45,7 @@ This document describes the LiveSub browser extension modules. Chinese comes fir
 - tag2: `content/OverlayUi.js`: subtitle layer and page button
 - tag3: `content/MangaOverlay.js`: visible manga recognition and covers
 - tag4: `content/ContentMain.js`: page message entry
-- tag5: `content/PageTextReplace.js`: collect and replace visible page text
+- tag5: `content/PageTextReplace.js`: collect and replace visible page text, then keep replacing text that appears later
 - tag6: `content/MediaPipeline.js`: read caption tracks, prefetch audio, and show cues by playback time
 - tag7: `popup/PopupMain.js`: connection, language, open mode, built-in dictionary, and optional local large model
 - tag8: `offscreen/OffscreenMain.js`: in-tab recording and audio prefetch, converted to WAV for recognition
@@ -57,5 +57,5 @@ This document describes the LiveSub browser extension modules. Chinese comes fir
 - tag4: Turn open mode on when needed
 - tag5: In open mode, the built-in dictionary can be turned on or off as needed
 - tag6: When the computer can run it, the optional local large model can be selected
-- tag7: Visible page text can be replaced when needed, then restored
+- tag7: Visible page text can be replaced when needed, newly appearing text keeps being replaced, and the original text can be restored
 - tag8: While watching video, LiveSub tries caption tracks, audio prefetch, and tab capture so different sites can still work
