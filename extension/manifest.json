@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LiveSub 实时字幕翻译",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "为无字幕视频和网页漫画提供实时识别与翻译",
   "permissions": ["storage", "tabCapture", "offscreen", "activeTab", "scripting"],
   "host_permissions": ["http://127.0.0.1/*", "<all_urls>"],

@@ -26,7 +26,7 @@ LiveSub 是一个本地优先的实时字幕与网页漫画翻译工具。它面
 - tag11: `docs/EngineeringRules/LiveSub-EngineeringRules.md`：命名、文档和提交规范
 - tag12: `docs/LocalModel/LiveSub-LocalModel.md`：可选本地大模型接口和准备说明
 - tag13: `docs/Installer/LiveSub-Installer.md`：轻量安装包
-- tag14: `docs/Release/LiveSub-Release.md`：beta 0.0.1 发布说明
+- tag14: `docs/Release/LiveSub-Release.md`：beta 0.0.2 发布说明，含相对 0.0.1 更新了什么
 - tag15: `docs/LanguagePacks/LiveSub-LanguagePacks.md`：语言包和可插入语言
 
 ### tag3: 命名规范
@@ -43,7 +43,7 @@ powershell -File scripts/build.ps1
 powershell -File scripts/build-installer.ps1
 ```
 
-生成的程序是 `build/LiveSub.exe` 或 `build/native/LiveSub.exe`。安装包是 `dist/LiveSub-0.0.1-beta-Setup.exe`。
+生成的程序是 `build/LiveSub.exe` 或 `build/native/LiveSub.exe`。安装包是 `dist/LiveSub-0.0.2-beta-Setup.exe`。
 
 ### tag5: 使用
 - tag1: 启动 `LiveSub.exe`，在窗口里选择语言和引擎，并在云端模型服务里填写 API 密钥
@@ -83,7 +83,7 @@ LiveSub is a local-first tool for live video subtitles and web manga translation
 - tag11: `docs/EngineeringRules/LiveSub-EngineeringRules.md`: naming, docs, and submit rules
 - tag12: `docs/LocalModel/LiveSub-LocalModel.md`: optional local large-model API and setup notes
 - tag13: `docs/Installer/LiveSub-Installer.md`: lightweight installer
-- tag14: `docs/Release/LiveSub-Release.md`: beta 0.0.1 release notes
+- tag14: `docs/Release/LiveSub-Release.md`: beta 0.0.2 release notes, including what changed since 0.0.1
 - tag15: `docs/LanguagePacks/LiveSub-LanguagePacks.md`: language packs and insertable languages
 
 ### tag3: Naming rules
@@ -100,7 +100,7 @@ powershell -File scripts/build.ps1
 powershell -File scripts/build-installer.ps1
 ```
 
-The output is `build/LiveSub.exe` or `build/native/LiveSub.exe`. The installer is `dist/LiveSub-0.0.1-beta-Setup.exe`.
+The output is `build/LiveSub.exe` or `build/native/LiveSub.exe`. The installer is `dist/LiveSub-0.0.2-beta-Setup.exe`.
 
 ### tag5: Usage
 - tag1: Start `LiveSub.exe`, choose language and engine in the window, and fill in API keys under cloud model services
