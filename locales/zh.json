@@ -223,6 +223,8 @@
     "install": "安装",
     "cancel": "取消",
     "installDone": "安装完成。可以启动 LiveSub，再加载 extension 目录。",
+    "installUpdated": "已更新到当前安装包。原来的设置、密钥和缓存都还在。请重新加载 extension 目录。",
+    "installCloseFailed": "LiveSub 还在运行，安装位置里的程序没有换成新的。请先关掉 LiveSub 再安装。",
     "payloadMissing": "安装包内容不完整。",
     "noticeAsrKeyMissing": "还没有配置识别密钥。当前先用演示模式继续，你可以稍后在设置里填写密钥。",
     "noticeAsrFallbackLocal": "识别服务暂时不可用。已改用本地引擎继续。",

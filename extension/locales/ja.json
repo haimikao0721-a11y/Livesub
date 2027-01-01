@@ -223,6 +223,8 @@
     "install": "インストール",
     "cancel": "キャンセル",
     "installDone": "インストールが完了しました。LiveSub を起動し、extension フォルダーを読み込んでください。",
+    "installUpdated": "このインストーラーに更新しました。設定、キー、キャッシュはそのままです。extension フォルダーを再読み込みしてください。",
+    "installCloseFailed": "LiveSub がまだ動いているため、インストール先のプログラムは置き換えていません。LiveSub を閉じてからもう一度インストールしてください。",
     "payloadMissing": "インストーラーの内容が不完全です。",
     "noticeAsrKeyMissing": "認識キーがまだありません。今はデモモードで続けます。あとで設定からキーを入れられます。",
     "noticeAsrFallbackLocal": "認識サービスが使えません。ローカルエンジンに切り替えました。",

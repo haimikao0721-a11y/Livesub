@@ -223,6 +223,8 @@
     "install": "Installer",
     "cancel": "Annuler",
     "installDone": "Installation terminée. Démarrez LiveSub, puis chargez le dossier extension.",
+    "installUpdated": "Mis à jour avec cet installateur. Les réglages, les clés et le cache sont conservés. Rechargez le dossier extension.",
+    "installCloseFailed": "LiveSub est encore ouvert, le programme installé n'a pas été remplacé. Fermez LiveSub puis réinstallez.",
     "payloadMissing": "Le contenu de l'installateur est incomplet.",
     "noticeAsrKeyMissing": "Aucune clé de reconnaissance n'est encore définie. Le mode démo est utilisé pour l'instant. Vous pourrez ajouter une clé plus tard dans les paramètres.",
     "noticeAsrFallbackLocal": "La reconnaissance vocale est indisponible. Le moteur local est utilisé.",

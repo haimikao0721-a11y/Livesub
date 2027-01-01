@@ -223,6 +223,8 @@
     "install": "Install",
     "cancel": "Cancel",
     "installDone": "Installation finished. Start LiveSub, then load the extension folder.",
+    "installUpdated": "Updated to this installer. Settings, keys, and cache were kept. Reload the extension folder.",
+    "installCloseFailed": "LiveSub is still running, so the installed program was not replaced. Close LiveSub and install again.",
     "payloadMissing": "The installer payload is incomplete.",
     "noticeAsrKeyMissing": "No speech key is set. Demo mode is being used for now. You can add a key later in settings.",
     "noticeAsrFallbackLocal": "Speech recognition is unavailable. The local engine is being used instead.",

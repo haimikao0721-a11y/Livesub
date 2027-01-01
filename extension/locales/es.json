@@ -223,6 +223,8 @@
     "install": "Instalar",
     "cancel": "Cancelar",
     "installDone": "Instalación terminada. Inicia LiveSub y carga la carpeta extension.",
+    "installUpdated": "Actualizado con este instalador. Se conservaron los ajustes, las claves y la caché. Vuelve a cargar la carpeta extension.",
+    "installCloseFailed": "LiveSub sigue en ejecución, así que el programa instalado no se reemplazó. Cierra LiveSub e instala de nuevo.",
     "payloadMissing": "El contenido del instalador está incompleto.",
     "noticeAsrKeyMissing": "Aún no hay clave de reconocimiento. Se usa el modo demo por ahora. Puedes añadir la clave más tarde en ajustes.",
     "noticeAsrFallbackLocal": "El reconocimiento de voz no está disponible. Se usa el motor local.",

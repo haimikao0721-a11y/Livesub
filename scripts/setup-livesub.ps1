@@ -44,7 +44,9 @@ function Get-Text([string]$lang, [string]$key) {
     install = "install"
     cancel = "cancel"
     done = "installDone"
+    updated = "installUpdated"
     missing = "payloadMissing"
+    closeFailed = "installCloseFailed"
   }
   $pack = Get-LocalePack $lang
   if (-not $pack) { $pack = Get-LocalePack "zh" }
@@ -89,7 +91,76 @@ function Get-LangChoices() {
   return @{ codes = $codes; names = $names }
 }
 
-function Save-InstallSettings([string]$lang) {
+function Get-SavedInstallDir() {
+  $pointer = Join-Path $env:APPDATA "LiveSub\install.json"
+  if (Test-Path $pointer) {
+    try {
+      $saved = Get-Content $pointer -Raw -Encoding UTF8 | ConvertFrom-Json
+      if ($saved.installDir) {
+        return [string]$saved.installDir
+      }
+    } catch {
+    }
+  }
+  $defaultDir = Join-Path $env:LOCALAPPDATA "LiveSub"
+  if (Test-Path (Join-Path $defaultDir "install.json")) {
+    return $defaultDir
+  }
+  return ""
+}
+
+function Get-SavedUiLang() {
+  $settingsPath = Join-Path $env:APPDATA "LiveSub\settings.json"
+  if (-not (Test-Path $settingsPath)) {
+    return ""
+  }
+  try {
+    $settings = Get-Content $settingsPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($settings.uiLang) {
+      return [string]$settings.uiLang
+    }
+  } catch {
+  }
+  return ""
+}
+
+function Test-ExistingInstall([string]$targetDir) {
+  return (Test-Path (Join-Path $targetDir "install.json")) -or (Test-Path (Join-Path $targetDir "app\LiveSub.exe"))
+}
+
+function Stop-InstalledLiveSub([string]$targetDir, [string]$lang) {
+  $exe = Join-Path $targetDir "app\LiveSub.exe"
+  if (-not (Test-Path $exe)) {
+    return
+  }
+  $full = [IO.Path]::GetFullPath($exe)
+  Get-CimInstance Win32_Process -Filter "Name = 'LiveSub.exe'" | ForEach-Object {
+    if (-not $_.ExecutablePath) {
+      return
+    }
+    if ([IO.Path]::GetFullPath($_.ExecutablePath) -eq $full) {
+      Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+    }
+  }
+  Start-Sleep -Milliseconds 600
+  $stillRunning = Get-CimInstance Win32_Process -Filter "Name = 'LiveSub.exe'" | Where-Object {
+    $_.ExecutablePath -and ([IO.Path]::GetFullPath($_.ExecutablePath) -eq $full)
+  }
+  if ($stillRunning) {
+    throw (Get-Text $lang "closeFailed")
+  }
+}
+
+function Remove-InstalledProgram([string]$targetDir) {
+  foreach ($name in @("app", "extension", "helpers", "docs", "locales")) {
+    $path = Join-Path $targetDir $name
+    if (Test-Path $path) {
+      Remove-Item $path -Recurse -Force
+    }
+  }
+}
+
+function Save-InstallSettings([string]$lang, [bool]$upgrade) {
   $dataDir = Join-Path $env:APPDATA "LiveSub"
   New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
   $settingsPath = Join-Path $dataDir "settings.json"
@@ -98,8 +169,12 @@ function Save-InstallSettings([string]$lang) {
     $loaded = Get-Content $settingsPath -Raw -Encoding UTF8 | ConvertFrom-Json
     $loaded.PSObject.Properties | ForEach-Object { $settings[$_.Name] = $_.Value }
   }
-  $settings["uiLang"] = $lang
-  $settings["targetLang"] = $lang
+  if (-not $upgrade) {
+    $settings["uiLang"] = $lang
+    $settings["targetLang"] = $lang
+  } elseif ($lang) {
+    $settings["uiLang"] = $lang
+  }
   ($settings | ConvertTo-Json -Depth 6) | Set-Content -Path $settingsPath -Encoding UTF8
 }
 
@@ -107,6 +182,11 @@ function Install-LiveSub([string]$targetDir, [string]$lang) {
   $appSource = Get-AppSource $payloadRoot
   if (-not (Test-Path (Join-Path $appSource "LiveSub.exe"))) {
     throw (Get-Text $lang "missing")
+  }
+  $upgrade = Test-ExistingInstall $targetDir
+  if ($upgrade) {
+    Stop-InstalledLiveSub $targetDir $lang
+    Remove-InstalledProgram $targetDir
   }
   $appDir = Join-Path $targetDir "app"
   New-Item -ItemType Directory -Force -Path $appDir | Out-Null
@@ -123,7 +203,7 @@ function Install-LiveSub([string]$targetDir, [string]$lang) {
   if (Test-Path (Join-Path $payloadRoot "VERSION")) {
     Copy-Item (Join-Path $payloadRoot "VERSION") $targetDir -Force
   }
-  Save-InstallSettings $lang
+  Save-InstallSettings $lang $upgrade
   $shell = New-Object -ComObject WScript.Shell
   $iconPath = Join-Path $appDir "LiveSub.ico"
   $shortcutTargets = @(
@@ -150,23 +230,42 @@ function Install-LiveSub([string]$targetDir, [string]$lang) {
   if (Test-Path $versionFile) {
     $version = (Get-Content $versionFile -Raw).Trim()
   }
-  Set-Content -Path (Join-Path $targetDir "install.json") -Encoding UTF8 -Value (@{
+  $record = @{
     installDir = $targetDir
     uiLang = $lang
     version = $version
-  } | ConvertTo-Json)
+  } | ConvertTo-Json
+  Set-Content -Path (Join-Path $targetDir "install.json") -Encoding UTF8 -Value $record
+  $dataDir = Join-Path $env:APPDATA "LiveSub"
+  New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+  Set-Content -Path (Join-Path $dataDir "install.json") -Encoding UTF8 -Value $record
+  return $upgrade
 }
 
 if (-not $InstallDir) {
-  $InstallDir = Join-Path $env:LOCALAPPDATA "LiveSub"
+  $savedDir = Get-SavedInstallDir
+  if ($savedDir) {
+    $InstallDir = $savedDir
+  } else {
+    $InstallDir = Join-Path $env:LOCALAPPDATA "LiveSub"
+  }
 }
 if (-not $UiLang) {
-  $UiLang = "zh"
+  $savedLang = Get-SavedUiLang
+  if ($savedLang) {
+    $UiLang = $savedLang
+  } else {
+    $UiLang = "zh"
+  }
 }
 
 if ($Silent) {
-  Install-LiveSub $InstallDir $UiLang
-  Write-Output (Get-Text $UiLang "done")
+  $upgrade = Install-LiveSub $InstallDir $UiLang
+  if ($upgrade) {
+    Write-Output (Get-Text $UiLang "updated")
+  } else {
+    Write-Output (Get-Text $UiLang "done")
+  }
   exit 0
 }
 
@@ -226,7 +325,9 @@ $langChoices = Get-LangChoices
 foreach ($name in $langChoices.names) {
   [void]$langBox.Items.Add($name)
 }
-$langBox.SelectedIndex = 0
+$savedIndex = [array]::IndexOf($langChoices.codes, $UiLang)
+if ($savedIndex -lt 0) { $savedIndex = 0 }
+$langBox.SelectedIndex = $savedIndex
 $langBox.Add_SelectedIndexChanged({
   $selected = $langChoices.codes[$langBox.SelectedIndex]
   $form.Text = Get-Text $selected "title"
@@ -246,8 +347,9 @@ $installBtn.Text = Get-Text $UiLang "install"
 $installBtn.Add_Click({
   $selected = $langChoices.codes[$langBox.SelectedIndex]
   try {
-    Install-LiveSub $dirBox.Text $selected
-    [System.Windows.Forms.MessageBox]::Show((Get-Text $selected "done"), (Get-Text $selected "title"))
+    $upgrade = Install-LiveSub $dirBox.Text $selected
+    $doneKey = $(if ($upgrade) { "updated" } else { "done" })
+    [System.Windows.Forms.MessageBox]::Show((Get-Text $selected $doneKey), (Get-Text $selected "title"))
     $form.Close()
   } catch {
     [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, (Get-Text $selected "title"))
