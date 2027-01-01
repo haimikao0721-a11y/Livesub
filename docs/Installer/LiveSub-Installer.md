@@ -6,6 +6,7 @@
 
 ### tag1: 目标
 - tag1: 安装包尽量轻量，不打包 Python 模型、本地大模型和 PyTorch
+- tag5: 安装时会把主程序、Qt 运行库和界面插件一起放到 `app/`
 - tag2: 安装时可以选择安装位置
 - tag3: 安装时可以选择首选语言：中文、英语、日语、韩语、西班牙语、法语、德语、俄语
 - tag4: 首选语言会写入 `uiLang`，并作为默认目标语言
@@ -13,10 +14,10 @@
 ### tag2: 生成
 - tag1: 先运行 `scripts/build.ps1`
 - tag2: 再运行 `scripts/build-installer.ps1`
-- tag3: 生成文件是 `dist/LiveSub-0.0.1-beta-Setup.exe`
+- tag3: 生成文件是 `dist/LiveSub-0.0.2-beta-Setup.exe`
 
 ### tag3: 安装内容
-- tag1: `app/`：主程序、运行库和启动脚本
+- tag1: `app/`：主程序、运行库、界面插件和启动脚本
 - tag2: `extension/`：浏览器插件
 - tag3: `helpers/`：轻量宽松模式脚本和词典
 - tag4: `docs/`：中英文说明文档
@@ -34,6 +35,7 @@ This document describes the lightweight LiveSub installer. Chinese comes first, 
 
 ### tag1: Goals
 - tag1: Keep the package small and do not bundle Python models, a local large model, or PyTorch
+- tag5: Install copies the main program, Qt runtime libraries, and interface plugins into `app/`
 - tag2: The installer lets the user choose the install location
 - tag3: The installer lets the user choose a preferred language: Chinese, English, Japanese, Korean, Spanish, French, German, or Russian
 - tag4: The preferred language is saved as `uiLang` and used as the default target language
@@ -41,10 +43,10 @@ This document describes the lightweight LiveSub installer. Chinese comes first, 
 ### tag2: Build
 - tag1: Run `scripts/build.ps1` first
 - tag2: Then run `scripts/build-installer.ps1`
-- tag3: The output file is `dist/LiveSub-0.0.1-beta-Setup.exe`
+- tag3: The output file is `dist/LiveSub-0.0.2-beta-Setup.exe`
 
 ### tag3: Installed content
-- tag1: `app/`: main program, runtime libraries, and start script
+- tag1: `app/`: main program, runtime libraries, interface plugins, and start script
 - tag2: The `extension/` browser extension
 - tag3: Lightweight open-mode helpers and dictionary in `helpers/`
 - tag4: `docs/`: bilingual documentation

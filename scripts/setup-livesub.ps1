@@ -110,13 +110,7 @@ function Install-LiveSub([string]$targetDir, [string]$lang) {
   }
   $appDir = Join-Path $targetDir "app"
   New-Item -ItemType Directory -Force -Path $appDir | Out-Null
-  Copy-Item (Join-Path $appSource "LiveSub.exe") $appDir -Force
-  Copy-Item (Join-Path $appSource "libc++.dll") $appDir -Force
-  Copy-Item (Join-Path $appSource "libunwind.dll") $appDir -Force
-  Copy-Item (Join-Path $appSource "Start-LiveSub.cmd") $appDir -Force
-  if (Test-Path (Join-Path $appSource "LiveSub.ico")) {
-    Copy-Item (Join-Path $appSource "LiveSub.ico") $appDir -Force
-  }
+  Copy-Item (Join-Path $appSource "*") $appDir -Recurse -Force
   Copy-Item (Join-Path $payloadRoot "extension") $targetDir -Recurse -Force
   if (Test-Path (Join-Path $payloadRoot "locales")) {
     Copy-Item (Join-Path $payloadRoot "locales") $targetDir -Recurse -Force
@@ -151,10 +145,15 @@ function Install-LiveSub([string]$targetDir, [string]$lang) {
     }
     $shortcut.Save()
   }
+  $version = "0.0.2-beta"
+  $versionFile = Join-Path $payloadRoot "VERSION"
+  if (Test-Path $versionFile) {
+    $version = (Get-Content $versionFile -Raw).Trim()
+  }
   Set-Content -Path (Join-Path $targetDir "install.json") -Encoding UTF8 -Value (@{
     installDir = $targetDir
     uiLang = $lang
-    version = "0.0.1-beta"
+    version = $version
   } | ConvertTo-Json)
 }
 

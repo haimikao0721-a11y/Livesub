@@ -36,8 +36,8 @@
 - tag7: `docs/LocalModel/LiveSub-LocalModel.md`
 - tag8: `docs/Installer/LiveSub-Installer.md`
 - tag9: `docs/Release/LiveSub-Release.md`
-- tag10: `docs/LanguagePacks/LiveSub-LanguagePacks.md`
-- tag10: `docs/LanguagePacks/LiveSub-LanguagePacks.md`
+- tag10: `docs/Release/LiveSub-ReleaseNotes-0.0.2-beta.md`
+- tag11: `docs/LanguagePacks/LiveSub-LanguagePacks.md`
 
 ## English
 
@@ -75,4 +75,5 @@ This document describes LiveSub module boundaries after the split. Chinese comes
 - tag7: `docs/LocalModel/LiveSub-LocalModel.md`
 - tag8: `docs/Installer/LiveSub-Installer.md`
 - tag9: `docs/Release/LiveSub-Release.md`
-- tag10: `docs/LanguagePacks/LiveSub-LanguagePacks.md`
+- tag10: `docs/Release/LiveSub-ReleaseNotes-0.0.2-beta.md`
+- tag11: `docs/LanguagePacks/LiveSub-LanguagePacks.md`

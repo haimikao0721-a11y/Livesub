@@ -48,6 +48,15 @@ Get-ChildItem $buildDir -Filter "*.dll" | ForEach-Object { Copy-Item $_.FullName
 if (Test-Path (Join-Path $buildDir "platforms")) {
   Copy-Item (Join-Path $buildDir "platforms") (Join-Path $payloadDir "app") -Recurse -Force
 }
+if (Test-Path (Join-Path $buildDir "styles")) {
+  Copy-Item (Join-Path $buildDir "styles") (Join-Path $payloadDir "app") -Recurse -Force
+}
+if (Test-Path (Join-Path $buildDir "imageformats")) {
+  Copy-Item (Join-Path $buildDir "imageformats") (Join-Path $payloadDir "app") -Recurse -Force
+}
+if (Test-Path (Join-Path $buildDir "qt.conf")) {
+  Copy-Item (Join-Path $buildDir "qt.conf") (Join-Path $payloadDir "app") -Force
+}
 Copy-Item (Join-Path $buildDir "libc++.dll") (Join-Path $payloadDir "app") -Force
 Copy-Item (Join-Path $buildDir "libunwind.dll") (Join-Path $payloadDir "app") -Force
 if (Test-Path (Join-Path $buildDir "LiveSub.ico")) {
