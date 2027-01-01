@@ -22,20 +22,36 @@ bool Engine::CacheOn() const { return settings_.Get().cacheEnabled == 1; }
 
 std::string Engine::LastNotice() const { return lastNotice_; }
 
+std::string Engine::LastTraceId() const {
+  std::lock_guard<std::mutex> lock(mutex_);
+  return lastTraceId_;
+}
+
+bool Engine::LastOk() const {
+  std::lock_guard<std::mutex> lock(mutex_);
+  return lastOk_;
+}
+
 ProviderResult Engine::RunAsr(const AsrRequest& request, bool& usedLocal) {
   usedLocal = false;
   const auto& settings = settings_.Get();
+  if (request.wavBytes.empty()) {
+    ProviderResult empty;
+    empty.error = UiText("noticeEmptyAudio");
+    lastNotice_ = empty.error;
+    return empty;
+  }
   std::string provider = settings.asrProvider;
-  if (provider != "demo" && provider != "local" && !keys_.HasKey(provider) && provider != "gemini") {
+  if (provider == "gemini" && !keys_.HasKey("gemini") && keys_.HasKey("deepseek")) {
+    provider = "deepseek";
+  }
+  if (provider != "demo" && provider != "local" && !keys_.HasKey(provider)) {
     if (keys_.HasKey("deepseek")) {
       provider = "deepseek";
     } else {
       provider = "demo";
       lastNotice_ = UiText("noticeAsrKeyMissing");
     }
-  }
-  if (provider == "gemini" && !keys_.HasKey("gemini") && !keys_.HasKey("deepseek")) {
-    provider = "demo";
   }
   auto result = providers_.Transcribe(provider, request);
   if (!result.ok && settings.localFallback) {
@@ -99,12 +115,22 @@ ProviderResult Engine::RunManga(const VisionRequest& request, bool& usedLocal) {
     provider = "demo";
     lastNotice_ = UiText("noticeMangaKeyMissing");
   }
+  if (request.imageBytes.empty()) {
+    ProviderResult empty;
+    empty.error = UiText("noticeEmptyImage");
+    lastNotice_ = empty.error;
+    return empty;
+  }
   auto result = providers_.ReadManga(provider, request);
   if (!result.ok && settings.localFallback) {
     auto local = providers_.ReadManga("local", request);
-    usedLocal = local.ok;
-    lastNotice_ = UiText("noticeMangaFallback");
-    return local;
+    if (local.ok) {
+      usedLocal = true;
+      lastNotice_ = UiText("noticeMangaFallback");
+      return local;
+    }
+    lastNotice_ = UiText("noticeMangaFallbackFailed");
+    return result;
   }
   return result;
 }
@@ -172,7 +198,11 @@ VideoChunkResponse Engine::ProcessVideoChunk(const VideoChunkRequest& request) {
     traceLog_.Write("warn", response.traceId, "asr", "empty", ElapsedMs(started), response.notice);
     return response;
   }
-  traceLog_.Write("info", response.traceId, "asr", "ok", ElapsedMs(started), "已完成语音识别。");
+  if (!lastNotice_.empty()) {
+    traceLog_.Write("warn", response.traceId, "asr", "fallback", ElapsedMs(started), lastNotice_);
+  } else {
+    traceLog_.Write("info", response.traceId, "asr", "ok", ElapsedMs(started), "已完成语音识别。");
+  }
 
   std::string sourceLang = settings.sourceLang == "auto" ? DetectLangHint(asrResult.text) : settings.sourceLang;
   bool usedLocalMt = false;
@@ -194,7 +224,10 @@ VideoChunkResponse Engine::ProcessVideoChunk(const VideoChunkRequest& request) {
   response.usedLocalFallback = usedLocalAsr || usedLocalMt;
   response.cues.push_back(cue);
   response.notice = lastNotice_.empty() ? "字幕已生成。" : lastNotice_;
-  traceLog_.Write(response.usedLocalFallback ? "warn" : "info", response.traceId, "translate", "ok", ElapsedMs(started), response.notice);
+  bool asrFallback = response.notice.find("演示") != std::string::npos || response.notice.find("本地") != std::string::npos;
+  traceLog_.Write((response.usedLocalFallback || asrFallback) ? "warn" : "info", response.traceId, "translate", "ok", ElapsedMs(started), response.notice);
+  lastTraceId_ = response.traceId;
+  lastOk_ = response.ok;
   return response;
 }
 
@@ -235,8 +268,8 @@ MangaPageResult Engine::ProcessMangaPage(const MangaRequest& request) {
     traceLog_.Write("info", page.traceId, "manga", "ok", ElapsedMs(started), page.notice);
   } else {
     page.notice = lastNotice_.empty() ? "漫画识别没有成功。当前没有生成译文，你可以稍后重试。" : lastNotice_;
-    page.errorCode = "PROVIDER_FAILED";
-    page.action = "稍后重试，或改用其他漫画引擎。";
+    page.errorCode = request.imageBytes.empty() ? "INVALID_INPUT" : "PROVIDER_FAILED";
+    page.action = request.imageBytes.empty() ? "滚动到清晰的漫画页后再试。" : "稍后重试，或改用其他漫画引擎。";
     traceLog_.Write("error", page.traceId, "manga", "failed", ElapsedMs(started), page.notice);
   }
   if (result.ok && CacheOn()) {
@@ -301,6 +334,8 @@ VideoChunkResponse Engine::TranslateCaptions(
 VideoChunkResponse Engine::LoadTimedCues(const std::string& mediaKey, int64_t startMs, int64_t endMs) {
   std::lock_guard<std::mutex> lock(mutex_);
   VideoChunkResponse response;
+  auto started = std::chrono::steady_clock::now();
+  response.traceId = traceLog_.NewTraceId();
   const auto& settings = settings_.Get();
   std::string cacheKey = mediaKey;
   if (settings.openMode) {
@@ -310,6 +345,9 @@ VideoChunkResponse Engine::LoadTimedCues(const std::string& mediaKey, int64_t st
   response.ok = !response.cues.empty();
   response.cacheHit = response.ok;
   response.notice = response.ok ? UiText("noticeTimedOk") : UiText("noticeTimedEmpty");
+  traceLog_.Write(response.ok ? "info" : "warn", response.traceId, "cache", response.ok ? "timed" : "empty", ElapsedMs(started), response.notice);
+  lastTraceId_ = response.traceId;
+  lastOk_ = response.ok;
   return response;
 }
 
@@ -355,7 +393,9 @@ std::vector<SubtitleCue> Engine::TranslateBatch(const std::vector<std::string>& 
 SubtitleCue Engine::TranslateText(const std::string& text, const std::string& sourceLang) {
   std::lock_guard<std::mutex> lock(mutex_);
   lastNotice_.clear();
+  auto started = std::chrono::steady_clock::now();
   std::string traceId = traceLog_.NewTraceId();
+  lastTraceId_ = traceId;
   traceLog_.Write("info", traceId, "run", "start", 0, UiText("noticeTranslateStart"));
   const auto& settings = settings_.Get();
   bool usedLocal = false;
@@ -366,12 +406,13 @@ SubtitleCue Engine::TranslateText(const std::string& text, const std::string& so
   cue.translatedText = translated.ok ? translated.text : text;
   cue.sourceLang = sourceLang;
   cue.targetLang = settings.targetLang;
+  lastOk_ = translated.ok;
   traceLog_.Write(
-      translated.ok ? "info" : "error",
+      translated.ok ? (lastNotice_.empty() ? "info" : "warn") : "error",
       traceId,
       "translate",
       translated.ok ? "ok" : "failed",
-      0,
+      ElapsedMs(started),
       translated.ok ? (lastNotice_.empty() ? UiText("noticeTranslateDone") : lastNotice_)
                     : UiText("noticeTranslateUnavailable"));
   return cue;

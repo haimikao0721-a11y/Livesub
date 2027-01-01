@@ -54,6 +54,8 @@ class Engine {
   SubtitleCue TranslateText(const std::string& text, const std::string& sourceLang);
   std::vector<SubtitleCue> TranslateBatch(const std::vector<std::string>& texts, const std::string& sourceLang);
   std::string LastNotice() const;
+  std::string LastTraceId() const;
+  bool LastOk() const;
 
  private:
   SettingsStore& settings_;
@@ -64,6 +66,8 @@ class Engine {
   OpenModePipeline openMode_;
   mutable std::mutex mutex_;
   std::string lastNotice_;
+  std::string lastTraceId_;
+  bool lastOk_ = false;
 
   bool CacheOn() const;
   ProviderResult RunAsr(const AsrRequest& request, bool& usedLocal);
