@@ -4,47 +4,161 @@
     <meta charset="UTF-8" />
     <title>LiveSub</title>
     <style>
-      body { font-family: "Segoe UI", "Malgun Gothic", "Yu Gothic UI", sans-serif; width: 280px; margin: 12px; }
-      h1 { font-size: 16px; margin: 0 0 8px; }
-      label { display: block; margin: 8px 0 4px; font-size: 12px; }
-      select, button, input { width: 100%; margin-bottom: 8px; box-sizing: border-box; }
-      .status { font-size: 12px; color: #444; min-height: 32px; }
+      :root {
+        color-scheme: light;
+        --bg: #f4f6f8;
+        --card: #ffffff;
+        --line: #e5e7eb;
+        --text: #1c2128;
+        --muted: #667085;
+        --blue: #2563eb;
+        --blue-hover: #1d4ed8;
+        --blue-soft: #e8f1ff;
+        --ok: #047857;
+        --ok-soft: #ecfdf3;
+        --warn: #b45309;
+        --warn-soft: #fff7ed;
+      }
+      * { box-sizing: border-box; }
+      html, body { overflow-x: hidden; }
+      body {
+        margin: 0;
+        width: 340px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Microsoft YaHei UI", "Segoe UI", "Malgun Gothic", "Yu Gothic UI", sans-serif;
+        font-size: 13px;
+      }
+      .shell { padding: 10px; display: grid; gap: 7px; }
+      .head { display: grid; gap: 6px; }
+      h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: 0.01em; }
+      .status {
+        margin: 0;
+        min-height: 26px;
+        padding: 5px 9px;
+        border-radius: 8px;
+        background: var(--blue-soft);
+        color: #1d4ed8;
+        font-size: 12px;
+        line-height: 1.35;
+      }
+      .status[data-tone="ok"] { background: var(--ok-soft); color: var(--ok); }
+      .status[data-tone="warn"] { background: var(--warn-soft); color: var(--warn); }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 10px;
+        display: grid;
+        gap: 6px;
+      }
+      .card h2 {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 650;
+        color: var(--muted);
+      }
+      label { display: block; margin: 0; font-size: 12px; color: var(--muted); }
+      input, select, button {
+        width: 100%;
+        margin: 0;
+        font: inherit;
+      }
+      input, select {
+        border: 1px solid #d0d7de;
+        border-radius: 8px;
+        padding: 7px 9px;
+        background: #fff;
+        color: var(--text);
+      }
+      button {
+        border: 0;
+        border-radius: 8px;
+        padding: 7px 10px;
+        background: var(--blue);
+        color: #fff;
+        cursor: pointer;
+      }
+      button:hover { background: var(--blue-hover); }
+      button.secondary { background: #eef2f6; color: var(--text); }
+      button.secondary:hover { background: #e5edf7; }
+      button:disabled { background: #f2f4f7; color: #667085; cursor: default; }
+      button.secondary:disabled { background: #f2f4f7; color: #667085; }
+      .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      body[data-ready="false"] .shell { visibility: hidden; }
+      .hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+      details summary {
+        cursor: pointer;
+        color: var(--text);
+        font-weight: 650;
+        list-style: none;
+      }
+      details summary::-webkit-details-marker { display: none; }
+      details[open] summary { margin-bottom: 8px; }
+      .fields { display: grid; gap: 6px; }
     </style>
   </head>
-  <body>
-    <h1>LiveSub</h1>
-    <div class="status" id="status">正在连接本机服务...</div>
-    <label id="portLabel">本机端口</label>
-    <input id="portInput" type="number" value="17890" />
-    <label id="tokenLabel">本机令牌</label>
-    <input id="tokenInput" type="password" placeholder="来自 %APPDATA%\\LiveSub\\token.txt" />
-    <button id="saveConnBtn">保存连接</button>
-    <label id="targetLabel">目标语言</label>
-    <select id="targetLang"></select>
-    <label id="engineLabel">翻译和漫画引擎</label>
-    <select id="engineSelect">
-      <option value="xai">SpaceXSI</option>
-      <option value="deepseek">DeepSeek</option>
-      <option value="kimi">Kimi</option>
-      <option value="gemini">Google Gemini</option>
-      <option value="openai">OpenAI</option>
-      <option value="claude">Claude</option>
-      <option value="aliyun">阿里云</option>
-      <option value="aws">AWS Bedrock</option>
-      <option value="groq">Groq</option>
-      <option value="mistral">Mistral</option>
-      <option value="openrouter">OpenRouter</option>
-      <option value="custom">自定义服务</option>
-      <option value="local">本地大模型（可选）</option>
-      <option value="demo">演示模式</option>
-    </select>
-    <div class="status" id="localLlmStatus">本地大模型默认不安装</div>
-    <button id="toggleBtn">开启实时翻译</button>
-    <button id="bilingualBtn">切换双语</button>
-    <button id="openModeBtn">开启宽松模式</button>
-    <button id="openDictBtn">关闭内置词典</button>
-    <button id="replacePageBtn">替换网页文字</button>
-    <button id="restorePageBtn">恢复网页文字</button>
+  <body data-ready="false">
+    <div class="shell">
+      <div class="head">
+        <h1>LiveSub</h1>
+        <p class="status" id="status">正在连接本机服务...</p>
+      </div>
+
+      <details class="card" id="connBox" open>
+        <summary id="connSummary">连接</summary>
+        <div class="fields">
+          <label id="portLabel" for="portInput">本机端口</label>
+          <input id="portInput" type="number" value="17890" />
+          <label id="tokenLabel" for="tokenInput">本机令牌</label>
+          <input id="tokenInput" type="password" placeholder="来自 %APPDATA%\\LiveSub\\token.txt" />
+          <button id="saveConnBtn" type="button">保存连接</button>
+        </div>
+      </details>
+
+      <section class="card">
+        <h2 id="liveTitle">实时翻译</h2>
+        <label id="targetLabel" for="targetLang">目标语言</label>
+        <select id="targetLang"></select>
+        <label id="engineLabel" for="engineSelect">翻译和漫画引擎</label>
+        <select id="engineSelect">
+          <option value="xai">SpaceXSI</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="kimi">Kimi</option>
+          <option value="gemini">Google Gemini</option>
+          <option value="openai">OpenAI</option>
+          <option value="claude">Claude</option>
+          <option value="aliyun">阿里云</option>
+          <option value="aws">AWS Bedrock</option>
+          <option value="groq">Groq</option>
+          <option value="mistral">Mistral</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="custom">自定义服务</option>
+          <option value="local">本地大模型（可选）</option>
+          <option value="demo">演示模式</option>
+        </select>
+        <p class="hint" id="localLlmStatus">本地大模型默认不安装</p>
+        <button id="toggleBtn" type="button">开启实时翻译</button>
+        <button id="bilingualBtn" class="secondary" type="button">切换双语</button>
+      </section>
+
+      <section class="card">
+        <h2 id="pageTitle">网页文字</h2>
+        <p class="hint" id="pageHint">替换后，页面新出现的文字也会继续换成译文。</p>
+        <div class="row">
+          <button id="replacePageBtn" type="button">替换网页文字</button>
+          <button id="restorePageBtn" class="secondary" type="button">恢复网页文字</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 id="modeTitle">模式</h2>
+        <div class="row">
+          <button id="openModeBtn" class="secondary" type="button">开启宽松模式</button>
+          <button id="openDictBtn" class="secondary" type="button">关闭内置词典</button>
+        </div>
+      </section>
+    </div>
     <script src="PopupMain.js"></script>
   </body>
 </html>

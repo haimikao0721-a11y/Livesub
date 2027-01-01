@@ -459,6 +459,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 chrome.commands.onCommand.addListener(async (command) => {
+  await LoadSession();
   await LoadRuntime();
   if (command === "toggle-livesub") {
     await ToggleForActiveTab();
@@ -466,5 +467,9 @@ chrome.commands.onCommand.addListener(async (command) => {
   if (command === "toggle-bilingual") {
     bilingual = !bilingual;
     await chrome.storage.local.set({ bilingual });
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (tab && tab.id) {
+      await SendTabMessage(tab.id, { type: "SetEnabled", enabled, bilingual, targetLang });
+    }
   }
 });
