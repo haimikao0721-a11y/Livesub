@@ -853,14 +853,34 @@ int GuiApp::Run() {
     helpLayout->addWidget(reviewDetail);
     helpLayout->addStretch();
     pages->addWidget(MakeScroll(helpPage));
-    QObject::connect(reviewList, &QListWidget::currentRowChanged, &window, [&](int row) {
+    auto refreshReview = [&]() {
+      QString selected = reviewList->currentItem() ? reviewList->currentItem()->text() : QString();
+      reviewList->clear();
       auto ids = traceLog_.RecentTraceIds(20);
-      if (row < 0 || row >= static_cast<int>(ids.size())) {
+      for (const auto& id : ids) {
+        reviewList->addItem(U8(id));
+      }
+      if (ids.empty()) {
+        reviewDetail->setPlainText(Tr("noTrace"));
         return;
       }
+      int row = reviewList->count() - 1;
+      if (!selected.isEmpty()) {
+        auto matches = reviewList->findItems(selected, Qt::MatchExactly);
+        if (!matches.empty()) {
+          row = reviewList->row(matches.front());
+        }
+      }
+      reviewList->setCurrentRow(row);
+    };
+    QObject::connect(reviewList, &QListWidget::currentRowChanged, &window, [&](int row) {
+      if (row < 0 || row >= reviewList->count() || !reviewList->item(row)) {
+        return;
+      }
+      std::string traceId = U8s(reviewList->item(row)->text());
       QString detail;
-      for (const auto& event : traceLog_.Load(ids[row])) {
-        detail += U8(event.stage + "  " + event.result + "  " + event.message + "\n");
+      for (const auto& event : traceLog_.Load(traceId)) {
+        detail += U8(event.level + "  " + event.stage + "  " + event.result + "  " + std::to_string(event.durationMs) + "ms  " + event.message + "\n");
       }
       reviewDetail->setPlainText(detail);
     });
@@ -899,6 +919,9 @@ int GuiApp::Run() {
       }
       pages->setCurrentIndex(pageIndex);
       pageTitle->setText(pageTitles[pageIndex]);
+      if (pageIndex == PAGE_HELP) {
+        refreshReview();
+      }
       for (size_t index = 0; index < navButtons.size(); ++index) {
         QColor iconColor = static_cast<int>(index) == pageIndex ? QColor(Qt::white) : QColor("#1c2128");
         navButtons[index]->setIcon(MakeLineIcon(navKinds[index], iconColor));
