@@ -30,9 +30,11 @@ int main() {
   settings.Get().asrProvider = "demo";
   settings.Get().mangaProvider = "demo";
   settings.Get().openMode = true;
+  settings.Get().openDict = false;
   settings.Save();
-  Expect(settings.Load() && settings.Get().openMode, "settings load");
+  Expect(settings.Load() && settings.Get().openMode && !settings.Get().openDict, "settings load");
   settings.Get().openMode = false;
+  settings.Get().openDict = true;
   settings.Save();
 
   KeyStore keys(JoinPath(dir, "keys.bin"));

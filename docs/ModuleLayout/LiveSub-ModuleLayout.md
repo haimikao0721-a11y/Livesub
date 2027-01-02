@@ -15,7 +15,7 @@
 - tag2: `native/src/core`：路径、设置、密钥、缓存、HTTP、JSON
 - tag3: `native/src/engine`：字幕、漫画、翻译编排
 - tag4: `native/src/providers`：演示、本地、云端服务商
-- tag5: `native/src/openmode`：宽松模式 OCR 与机器翻译
+- tag5: `native/src/openmode`：宽松模式常驻轻量 OCR 与机器翻译
 - tag6: `native/src/review`：运行编号和本机日志
 - tag7: `native/src/server`：本机中间层接口
 - tag8: `native/src/ui`：TUI、采集和桌面叠加
@@ -49,7 +49,7 @@ This document describes LiveSub module boundaries after the split. Chinese comes
 - tag2: `native/src/core`: paths, settings, keys, cache, HTTP, and JSON
 - tag3: `native/src/engine`: subtitle, manga, and translation orchestration
 - tag4: `native/src/providers`: demo, local, and cloud providers
-- tag5: `native/src/openmode`: open-mode OCR and machine translation
+- tag5: `native/src/openmode`: resident compact open-mode OCR and machine translation
 - tag6: `native/src/review`: run ids and local logs
 - tag7: `native/src/server`: local middle-layer API
 - tag8: `native/src/ui`: TUI, capture, and desktop overlay

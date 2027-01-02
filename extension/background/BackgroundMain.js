@@ -112,11 +112,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.type === "GetState") {
       const connected = await LoadRuntime();
       let openMode = false;
+      let openDict = true;
       if (connected) {
         const boot = await Api("/v1/bootstrap");
         openMode = !!(boot.settings && boot.settings.openMode);
+        openDict = !(boot.settings && boot.settings.openDict === false);
       }
-      sendResponse({ connected, enabled, bilingual, targetLang, openMode });
+      sendResponse({ connected, enabled, bilingual, targetLang, openMode, openDict });
       return;
     }
     if (message.type === "Toggle") {
@@ -141,6 +143,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       const openMode = !(boot.settings && boot.settings.openMode);
       await Api("/v1/settings", { openMode });
       sendResponse({ openMode });
+      return;
+    }
+    if (message.type === "ToggleOpenDict") {
+      await LoadRuntime();
+      const boot = await Api("/v1/bootstrap");
+      const openDict = boot.settings && boot.settings.openDict === false;
+      await Api("/v1/settings", { openDict });
+      sendResponse({ openDict });
       return;
     }
     if (message.type === "SetTargetLang") {
