@@ -26,7 +26,8 @@
 - tag4: 网页文字替换后会继续替换新出现的文字，关闭实时翻译不会还原已替换文字
 - tag5: 插件弹窗重新分组，恢复网页文字后会提示已经恢复
 - tag6: 运行复查可以按运行编号核对，空音频和空图片不再生成演示结果
-- tag7: 详细条目见 `docs/Release/LiveSub-ReleaseNotes-0.0.2-beta.md`
+- tag7: 再次安装到同一位置时，会换成新的程序文件，并保留设置、密钥、令牌和缓存
+- tag8: 详细条目见 `docs/Release/LiveSub-ReleaseNotes-0.0.2-beta.md`
 
 ### tag4: 本版仍包含
 - tag1: 本机服务、桌面窗口和浏览器插件
@@ -73,7 +74,8 @@ This document describes the LiveSub beta 0.0.2 release and what changed since be
 - tag4: Page text replacement keeps translating newly appearing text, and turning live translation off does not restore replaced text
 - tag5: The extension popup is regrouped, and restore now reports that page text was restored
 - tag6: Run review can follow a run id, and empty audio or images no longer create demo results
-- tag7: The full list is in `docs/Release/LiveSub-ReleaseNotes-0.0.2-beta.md`
+- tag7: Installing again into the same folder replaces the program files and keeps settings, keys, token, and cache
+- tag8: The full list is in `docs/Release/LiveSub-ReleaseNotes-0.0.2-beta.md`
 
 ### tag4: This build still includes
 - tag1: Local service, desktop window, and browser extension

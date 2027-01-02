@@ -17,6 +17,7 @@
 - tag6: 翻译和复查会带回运行编号，帮助页打开时会刷新运行记录
 - tag7: 空音频和空图片不再生成演示字幕或演示漫画译文
 - tag8: 云端模型服务可以申请密钥，选用的翻译引擎会立即生效
+- tag9: 再次安装到同一位置时，会换成新的程序文件，并保留设置、密钥、令牌和缓存
 
 ### tag3: 安装包文件夹
 - tag1: `app/`
@@ -31,6 +32,7 @@
 - tag2: 安装包保持轻量，不内置大模型
 - tag3: 本地模式需要本机已安装对应轻量依赖
 - tag4: 重新加载浏览器插件后，才会用上这一版的插件界面和网页替换
+- tag5: 同一位置更新时，如果该位置的 LiveSub 正在运行，安装程序会先关掉它
 
 ## English
 
@@ -49,6 +51,7 @@
 - tag6: Translate and review results carry a run id, and opening Help refreshes the run list
 - tag7: Empty audio and empty images no longer create demo subtitles or demo manga text
 - tag8: Cloud model services can open the key signup page, and the selected translation engine takes effect immediately
+- tag9: Installing again into the same folder replaces the program files and keeps settings, keys, token, and cache
 
 ### tag3: Package folders
 - tag1: `app/`
@@ -63,3 +66,4 @@
 - tag2: The installer stays lightweight and does not bundle a large model
 - tag3: Local mode needs the matching compact dependencies on the machine
 - tag4: Reload the browser extension to use this build's popup and page replacement
+- tag5: If LiveSub from that folder is running, a same-folder update closes it first
