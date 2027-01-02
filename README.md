@@ -25,6 +25,8 @@ LiveSub 是一个本地优先的实时字幕与网页漫画翻译工具。它面
 - tag10: `docs/ModuleLayout/LiveSub-ModuleLayout.md`：模块边界和文档索引
 - tag11: `docs/EngineeringRules/LiveSub-EngineeringRules.md`：命名、文档和提交规范
 - tag12: `docs/LocalModel/LiveSub-LocalModel.md`：可选本地大模型接口和准备说明
+- tag13: `docs/Installer/LiveSub-Installer.md`：轻量安装包
+- tag14: `docs/Release/LiveSub-Release.md`：beta 0.0.1 发布说明
 
 ### tag3: 命名规范
 - tag1: 函数使用大驼峰，例如 `TranslateText`
@@ -40,7 +42,7 @@ powershell -File scripts/build.ps1
 powershell -File scripts/build-installer.ps1
 ```
 
-生成的程序是 `build/LiveSub.exe` 或 `build/native/LiveSub.exe`。安装包是 `dist/LiveSub-Setup.exe`。
+生成的程序是 `build/LiveSub.exe` 或 `build/native/LiveSub.exe`。安装包是 `dist/LiveSub-0.0.1-beta-Setup.exe`。
 
 ### tag5: 使用
 - tag1: 启动 `LiveSub.exe`，在 TUI 里选择是否开启缓存，并填写 API 密钥
@@ -79,6 +81,8 @@ LiveSub is a local-first tool for live video subtitles and web manga translation
 - tag10: `docs/ModuleLayout/LiveSub-ModuleLayout.md`: module boundaries and doc index
 - tag11: `docs/EngineeringRules/LiveSub-EngineeringRules.md`: naming, docs, and submit rules
 - tag12: `docs/LocalModel/LiveSub-LocalModel.md`: optional local large-model API and setup notes
+- tag13: `docs/Installer/LiveSub-Installer.md`: lightweight installer
+- tag14: `docs/Release/LiveSub-Release.md`: beta 0.0.1 release notes
 
 ### tag3: Naming rules
 - tag1: Functions use PascalCase, for example `TranslateText`
@@ -94,7 +98,7 @@ powershell -File scripts/build.ps1
 powershell -File scripts/build-installer.ps1
 ```
 
-The output is `build/LiveSub.exe` or `build/native/LiveSub.exe`. The installer is `dist/LiveSub-Setup.exe`.
+The output is `build/LiveSub.exe` or `build/native/LiveSub.exe`. The installer is `dist/LiveSub-0.0.1-beta-Setup.exe`.
 
 ### tag5: Usage
 - tag1: Start `LiveSub.exe`, choose whether to enable cache in the TUI, and fill in API keys

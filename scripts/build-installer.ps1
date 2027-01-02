@@ -4,6 +4,8 @@ $buildDir = Join-Path $root "build\native"
 $distDir = Join-Path $root "dist"
 $stageDir = Join-Path $distDir "stage"
 $payloadDir = Join-Path $stageDir "payload"
+$version = (Get-Content (Join-Path $root "VERSION") -Raw).Trim()
+$setupName = "LiveSub-$version-Setup.exe"
 
 if (-not (Test-Path (Join-Path $buildDir "LiveSub.exe"))) {
   throw "请先运行 scripts/build.ps1 生成 LiveSub.exe"
@@ -22,36 +24,39 @@ if ($bin) {
 if (Test-Path $stageDir) {
   Remove-Item $stageDir -Recurse -Force
 }
-New-Item -ItemType Directory -Force -Path $payloadDir | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $payloadDir "app") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $payloadDir "helpers") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $payloadDir "docs") | Out-Null
 New-Item -ItemType Directory -Force -Path $distDir | Out-Null
 
-Copy-Item (Join-Path $buildDir "LiveSub.exe") $payloadDir -Force
-Copy-Item (Join-Path $buildDir "libc++.dll") $payloadDir -Force
-Copy-Item (Join-Path $buildDir "libunwind.dll") $payloadDir -Force
+Copy-Item (Join-Path $buildDir "LiveSub.exe") (Join-Path $payloadDir "app") -Force
+Copy-Item (Join-Path $buildDir "libc++.dll") (Join-Path $payloadDir "app") -Force
+Copy-Item (Join-Path $buildDir "libunwind.dll") (Join-Path $payloadDir "app") -Force
+Set-Content -Path (Join-Path $payloadDir "app\Start-LiveSub.cmd") -Encoding ASCII -Value "@echo off`r`nstart `"`" `"%~dp0LiveSub.exe`"`r`n"
 Copy-Item (Join-Path $root "extension") $payloadDir -Recurse -Force
-New-Item -ItemType Directory -Force -Path (Join-Path $payloadDir "helpers") | Out-Null
 Copy-Item (Join-Path $root "helpers\OpenModeWorker.py") (Join-Path $payloadDir "helpers") -Force
 Copy-Item (Join-Path $root "helpers\OpenModePipeline.py") (Join-Path $payloadDir "helpers") -Force
 Copy-Item (Join-Path $root "helpers\OpenModeDict.json") (Join-Path $payloadDir "helpers") -Force
-Set-Content -Path (Join-Path $payloadDir "Start-LiveSub.cmd") -Encoding ASCII -Value "@echo off`r`nstart `"`" `"%~dp0LiveSub.exe`"`r`n"
+Copy-Item (Join-Path $root "VERSION") $payloadDir -Force
+Copy-Item (Join-Path $root "docs\*") (Join-Path $payloadDir "docs") -Recurse -Force
 Copy-Item (Join-Path $PSScriptRoot "setup-livesub.ps1") (Join-Path $stageDir "setup-livesub.ps1") -Force
 
-$archive = Join-Path $distDir "LiveSub-Setup.7z"
+$archive = Join-Path $distDir "LiveSub-$version-Setup.7z"
 if (Test-Path $archive) { Remove-Item $archive -Force }
 & "C:\Program Files\7-Zip\7z.exe" a -t7z -mx=9 $archive "$stageDir\*" | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "压缩安装包失败" }
 
 $config = @"
 ;!@Install@!UTF-8!
-Title="LiveSub Setup"
-BeginPrompt="Install LiveSub?"
+Title="LiveSub $version Setup"
+BeginPrompt="Install LiveSub $version?"
 RunProgram="powershell.exe -NoProfile -ExecutionPolicy Bypass -File setup-livesub.ps1"
 ;!@InstallEnd@!
 "@
 $configPath = Join-Path $distDir "sfx-config.txt"
 [IO.File]::WriteAllText($configPath, $config)
 
-$setupExe = Join-Path $distDir "LiveSub-Setup.exe"
+$setupExe = Join-Path $distDir $setupName
 if (Test-Path $setupExe) { Remove-Item $setupExe -Force }
 $sfx = "C:\Program Files\7-Zip\7z.sfx"
 cmd /c "copy /b `"$sfx`" + `"$configPath`" + `"$archive`" `"$setupExe`"" | Out-Null
