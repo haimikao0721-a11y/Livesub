@@ -2,8 +2,16 @@
 
 #include "JsonUtil.h"
 
-Engine::Engine(SettingsStore& settings, KeyStore& keys, CacheStore& cache, ProviderHub& providers)
-    : settings_(settings), keys_(keys), cache_(cache), providers_(providers) {}
+#include <chrono>
+
+static int ElapsedMs(const std::chrono::steady_clock::time_point& started) {
+  return static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                              std::chrono::steady_clock::now() - started)
+                              .count());
+}
+
+Engine::Engine(SettingsStore& settings, KeyStore& keys, CacheStore& cache, ProviderHub& providers, TraceLog& traceLog)
+    : settings_(settings), keys_(keys), cache_(cache), providers_(providers), traceLog_(traceLog) {}
 
 bool Engine::CacheOn() const { return settings_.Get().cacheEnabled == 1; }
 
@@ -18,7 +26,7 @@ ProviderResult Engine::RunAsr(const AsrRequest& request, bool& usedLocal) {
       provider = "deepseek";
     } else {
       provider = "demo";
-      lastNotice_ = "未配置识别密钥，已使用演示模式";
+      lastNotice_ = "还没有配置识别密钥。当前先用演示模式继续，你可以稍后在设置里填写密钥。";
     }
   }
   if (provider == "gemini" && !keys_.HasKey("gemini") && !keys_.HasKey("deepseek")) {
@@ -29,11 +37,11 @@ ProviderResult Engine::RunAsr(const AsrRequest& request, bool& usedLocal) {
     auto local = providers_.Transcribe("local", request);
     if (local.ok) {
       usedLocal = true;
-      lastNotice_ = "API 识别失败，已改走本地：" + result.error;
+      lastNotice_ = "识别服务暂时不可用。已改用本地引擎继续。";
       return local;
     }
     auto demo = providers_.Transcribe("demo", request);
-    lastNotice_ = "识别失败，已回退演示模式：" + result.error;
+    lastNotice_ = "识别服务暂时不可用，本地引擎也不可用。当前先用演示模式继续，你可以稍后重试。";
     return demo;
   }
   return result;
@@ -45,13 +53,13 @@ ProviderResult Engine::RunTranslate(const TranslateRequest& request, bool& usedL
   std::string provider = settings.translateProvider;
   if (provider != "demo" && provider != "local" && !keys_.HasKey(provider)) {
     provider = "demo";
-    lastNotice_ = "未配置翻译密钥，已使用演示模式";
+    lastNotice_ = "还没有配置翻译密钥。当前先用演示模式继续，你可以稍后在设置里填写密钥。";
   }
   auto result = providers_.Translate(provider, request);
   if (!result.ok && settings.localFallback) {
     auto local = providers_.Translate("local", request);
     usedLocal = true;
-    lastNotice_ = "API 翻译失败，已改走本地：" + result.error;
+    lastNotice_ = "翻译服务暂时不可用。已保留原文，你可以稍后重试，或改用本地引擎。";
     return local;
   }
   return result;
@@ -63,13 +71,13 @@ ProviderResult Engine::RunManga(const VisionRequest& request, bool& usedLocal) {
   std::string provider = settings.mangaProvider;
   if (provider != "demo" && provider != "local" && !keys_.HasKey(provider)) {
     provider = "demo";
-    lastNotice_ = "未配置漫画密钥，已使用演示模式";
+    lastNotice_ = "还没有配置漫画识别密钥。当前先用演示模式继续，你可以稍后在设置里填写密钥。";
   }
   auto result = providers_.ReadManga(provider, request);
   if (!result.ok && settings.localFallback) {
     auto local = providers_.ReadManga("local", request);
     usedLocal = local.ok;
-    lastNotice_ = "漫画 API 失败，已改走本地备用：" + result.error;
+    lastNotice_ = "漫画识别服务暂时不可用。已改用本地备用方式继续。";
     return local;
   }
   return result;
@@ -78,6 +86,10 @@ ProviderResult Engine::RunManga(const VisionRequest& request, bool& usedLocal) {
 VideoChunkResponse Engine::ProcessVideoChunk(const VideoChunkRequest& request) {
   std::lock_guard<std::mutex> lock(mutex_);
   VideoChunkResponse response;
+  lastNotice_.clear();
+  auto started = std::chrono::steady_clock::now();
+  response.traceId = traceLog_.NewTraceId();
+  traceLog_.Write("info", response.traceId, "run", "start", 0, "开始处理视频字幕请求。");
   const auto& settings = settings_.Get();
   std::string mediaKey = request.mediaKey.empty() ? MakeMediaKey(request.mediaUrl) : request.mediaKey;
 
@@ -87,7 +99,8 @@ VideoChunkResponse Engine::ProcessVideoChunk(const VideoChunkRequest& request) {
       response.ok = true;
       response.cacheHit = true;
       response.cues = cached;
-      response.notice = "已使用缓存字幕";
+      response.notice = "已使用上次保存的字幕，这次没有重新识别。";
+      traceLog_.Write("info", response.traceId, "cache", "hit", ElapsedMs(started), response.notice);
       return response;
     }
     auto sourceCached = cache_.LoadVideoSourceCues(mediaKey, request.startMs, request.endMs);
@@ -108,7 +121,8 @@ VideoChunkResponse Engine::ProcessVideoChunk(const VideoChunkRequest& request) {
       }
       response.ok = true;
       response.cacheHit = true;
-      response.notice = "已复用识别缓存并按当前目标语言翻译";
+      response.notice = "已复用上次识别结果，并按当前目标语言重新翻译。";
+      traceLog_.Write("info", response.traceId, "cache", "reuse-source", ElapsedMs(started), response.notice);
       return response;
     }
   }
@@ -121,9 +135,13 @@ VideoChunkResponse Engine::ProcessVideoChunk(const VideoChunkRequest& request) {
   bool usedLocalAsr = false;
   auto asrResult = RunAsr(asr, usedLocalAsr);
   if (!asrResult.ok || asrResult.text.empty()) {
-    response.notice = asrResult.error.empty() ? "没有识别到有效人声" : asrResult.error;
+    response.notice = "没有识别到有效人声。当前没有生成字幕，你可以继续播放，或检查音频是否正常。";
+    response.errorCode = "INVALID_INPUT";
+    response.action = "继续播放，或检查当前页面是否有声音。";
+    traceLog_.Write("warn", response.traceId, "asr", "empty", ElapsedMs(started), response.notice);
     return response;
   }
+  traceLog_.Write("info", response.traceId, "asr", "ok", ElapsedMs(started), "已完成语音识别。");
 
   std::string sourceLang = settings.sourceLang == "auto" ? DetectLangHint(asrResult.text) : settings.sourceLang;
   bool usedLocalMt = false;
@@ -144,13 +162,18 @@ VideoChunkResponse Engine::ProcessVideoChunk(const VideoChunkRequest& request) {
   response.ok = true;
   response.usedLocalFallback = usedLocalAsr || usedLocalMt;
   response.cues.push_back(cue);
-  response.notice = lastNotice_;
+  response.notice = lastNotice_.empty() ? "字幕已生成。" : lastNotice_;
+  traceLog_.Write(response.usedLocalFallback ? "warn" : "info", response.traceId, "translate", "ok", ElapsedMs(started), response.notice);
   return response;
 }
 
 MangaPageResult Engine::ProcessMangaPage(const MangaRequest& request) {
   std::lock_guard<std::mutex> lock(mutex_);
   MangaPageResult page;
+  lastNotice_.clear();
+  auto started = std::chrono::steady_clock::now();
+  page.traceId = traceLog_.NewTraceId();
+  traceLog_.Write("info", page.traceId, "run", "start", 0, "开始处理漫画页面请求。");
   const auto& settings = settings_.Get();
   page.pageKey = request.pageKey;
   page.targetLang = settings.targetLang;
@@ -158,7 +181,8 @@ MangaPageResult Engine::ProcessMangaPage(const MangaRequest& request) {
 
   if (CacheOn() && request.preferCache && !request.forceRefresh) {
     if (cache_.LoadMangaPage(mediaKey, request.pageKey, settings.targetLang, page)) {
-      page.notice = "已使用漫画缓存";
+      page.notice = "已使用上次保存的漫画译文，这次没有重新识别。";
+      traceLog_.Write("info", page.traceId, "cache", "hit", ElapsedMs(started), page.notice);
       return page;
     }
   }
@@ -172,7 +196,15 @@ MangaPageResult Engine::ProcessMangaPage(const MangaRequest& request) {
   auto result = RunManga(vision, usedLocal);
   page.blocks = result.blocks;
   page.sourceLang = settings.sourceLang;
-  page.notice = result.ok ? lastNotice_ : result.error;
+  if (result.ok) {
+    page.notice = lastNotice_.empty() ? "漫画译文已生成。" : lastNotice_;
+    traceLog_.Write("info", page.traceId, "manga", "ok", ElapsedMs(started), page.notice);
+  } else {
+    page.notice = "漫画识别没有成功。当前没有生成译文，你可以稍后重试。";
+    page.errorCode = "PROVIDER_FAILED";
+    page.action = "稍后重试，或改用其他漫画引擎。";
+    traceLog_.Write("error", page.traceId, "manga", "failed", ElapsedMs(started), page.notice);
+  }
   if (result.ok && CacheOn()) {
     cache_.SaveMangaPage(mediaKey, page);
   }
@@ -181,6 +213,9 @@ MangaPageResult Engine::ProcessMangaPage(const MangaRequest& request) {
 
 SubtitleCue Engine::TranslateText(const std::string& text, const std::string& sourceLang) {
   std::lock_guard<std::mutex> lock(mutex_);
+  lastNotice_.clear();
+  std::string traceId = traceLog_.NewTraceId();
+  traceLog_.Write("info", traceId, "run", "start", 0, "开始处理文本翻译请求。");
   const auto& settings = settings_.Get();
   bool usedLocal = false;
   TranslateRequest request{text, sourceLang, settings.targetLang};
@@ -190,5 +225,13 @@ SubtitleCue Engine::TranslateText(const std::string& text, const std::string& so
   cue.translatedText = translated.ok ? translated.text : text;
   cue.sourceLang = sourceLang;
   cue.targetLang = settings.targetLang;
+  traceLog_.Write(
+      translated.ok ? "info" : "error",
+      traceId,
+      "translate",
+      translated.ok ? "ok" : "failed",
+      0,
+      translated.ok ? (lastNotice_.empty() ? "文本翻译已完成。" : lastNotice_)
+                    : "翻译服务暂时不可用。已保留原文，你可以稍后重试，或改用本地引擎。");
   return cue;
 }

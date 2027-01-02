@@ -11,8 +11,9 @@ TuiApp::TuiApp(
     KeyStore& keys,
     CacheStore& cache,
     Engine& engine,
-    LocalServer& server)
-    : settings_(settings), keys_(keys), cache_(cache), engine_(engine), server_(server) {}
+    LocalServer& server,
+    TraceLog& traceLog)
+    : settings_(settings), keys_(keys), cache_(cache), engine_(engine), server_(server), traceLog_(traceLog) {}
 
 void TuiApp::PrintBanner() const {
   std::cout << "========================================\n";
@@ -36,6 +37,7 @@ void TuiApp::PrintMenu() const {
   std::cout << "4) 缓存管理\n";
   std::cout << "5) 演示翻译一句\n";
   std::cout << "6) 字幕样式\n";
+  std::cout << "7) 按运行编号复查\n";
   std::cout << "0) 退出\n";
   std::cout << "请选择: ";
 }
@@ -120,6 +122,39 @@ void TuiApp::RunDemoTranslate() {
   std::getline(std::cin, text);
   auto cue = engine_.TranslateText(text, settings_.Get().sourceLang);
   std::cout << "译文: " << cue.translatedText << "\n";
+  auto recent = traceLog_.RecentTraceIds(1);
+  if (!recent.empty()) {
+    std::cout << "这次运行编号: " << recent.back() << "\n";
+    std::cout << "如需核对，可在菜单 7 按这个编号复查。\n";
+  }
+}
+
+void TuiApp::ReviewTrace() {
+  auto recent = traceLog_.RecentTraceIds(10);
+  if (recent.empty()) {
+    std::cout << "还没有可复查的运行记录。你可以先处理一次字幕或翻译，再回来查看。\n";
+    return;
+  }
+  std::cout << "最近的运行编号:\n";
+  for (const auto& id : recent) {
+    std::cout << "- " << id << "\n";
+  }
+  std::cout << "输入要复查的运行编号，直接回车则查看最近一次: ";
+  std::string traceId;
+  std::getline(std::cin, traceId);
+  if (traceId.empty()) {
+    traceId = recent.back();
+  }
+  auto events = traceLog_.Load(traceId);
+  if (events.empty()) {
+    std::cout << "没有找到这次运行记录。你可以换一个运行编号再查。\n";
+    return;
+  }
+  std::cout << "复查结果（只用于核对，不会改缓存）:\n";
+  for (const auto& event : events) {
+    std::cout << event.time << " | " << event.level << " | " << event.stage << " | " << event.result
+              << " | " << event.message << "\n";
+  }
 }
 
 int TuiApp::Run() {
@@ -137,6 +172,7 @@ int TuiApp::Run() {
     else if (choice == "3") ShowProviders();
     else if (choice == "4") ManageCache();
     else if (choice == "5") RunDemoTranslate();
+    else if (choice == "7") ReviewTrace();
     else if (choice == "6") {
       auto& overlay = settings_.Get().overlay;
       std::cout << "字号 [" << overlay.fontSize << "]: ";

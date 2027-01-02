@@ -5,8 +5,11 @@
 #include "KeyStore.h"
 #include "Providers.h"
 #include "SettingsStore.h"
+#include "TraceLog.h"
 
+#include <fstream>
 #include <iostream>
+#include <sstream>
 
 static int failures = 0;
 
@@ -52,7 +55,8 @@ int main() {
 
   HttpClient http;
   ProviderHub providers(keys, http);
-  Engine engine(settings, keys, cache, providers);
+  TraceLog traceLog(JoinPath(dir, "logs"));
+  Engine engine(settings, keys, cache, providers, traceLog);
   VideoChunkRequest request;
   request.mediaKey = "demo://video";
   request.startMs = 0;
@@ -60,6 +64,18 @@ int main() {
   request.preferCache = true;
   auto cached = engine.ProcessVideoChunk(request);
   Expect(cached.ok && cached.cacheHit, "engine cache hit");
+  Expect(!cached.traceId.empty(), "video trace id");
+  auto events = traceLog.Load(cached.traceId);
+  Expect(!events.empty() && events[0].stage == "run", "trace log recorded");
+  Expect(traceLog.LogPath().find("logs") != std::string::npos, "log path stays local");
+  std::string logText;
+  {
+    std::ifstream input(traceLog.LogPath());
+    std::stringstream buffer;
+    buffer << input.rdbuf();
+    logText = buffer.str();
+  }
+  Expect(logText.find("test-key") == std::string::npos, "log does not contain api key");
 
   MangaPageResult page;
   page.pageKey = "p1";

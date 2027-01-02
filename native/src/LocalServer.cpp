@@ -18,18 +18,34 @@ static bool CheckToken(const httplib::Request& request, const std::string& token
   return false;
 }
 
+static void WriteUnauthorized(TraceLog& traceLog, httplib::Response& response) {
+  std::string traceId = traceLog.NewTraceId();
+  json body = {
+      {"ok", false},
+      {"traceId", traceId},
+      {"errorCode", "UNAUTHORIZED"},
+      {"notice", "本机令牌不正确。当前请求没有被处理，你可以重新连接 LiveSub 服务。"},
+      {"action", "在插件里重新填写本机端口和令牌。"},
+  };
+  traceLog.Write("error", traceId, "auth", "unauthorized", 0, body["notice"]);
+  response.status = 401;
+  response.set_content(body.dump(), "application/json");
+}
+
 LocalServer::LocalServer(
     SettingsStore& settings,
     KeyStore& keys,
     CacheStore& cache,
     Engine& engine,
     ProviderHub& providers,
+    TraceLog& traceLog,
     std::string token)
     : settings_(settings),
       keys_(keys),
       cache_(cache),
       engine_(engine),
       providers_(providers),
+      traceLog_(traceLog),
       token_(std::move(token)) {}
 
 LocalServer::~LocalServer() { Stop(); }
@@ -61,8 +77,7 @@ bool LocalServer::Start() {
 
     server->Get("/v1/bootstrap", [this](const httplib::Request& request, httplib::Response& response) {
       if (!CheckToken(request, token_)) {
-        response.status = 401;
-        response.set_content("{\"error\":\"unauthorized\"}", "application/json");
+        WriteUnauthorized(traceLog_, response);
         return;
       }
       json providers = json::array();
@@ -88,7 +103,7 @@ bool LocalServer::Start() {
 
     server->Post("/v1/settings", [this](const httplib::Request& request, httplib::Response& response) {
       if (!CheckToken(request, token_)) {
-        response.status = 401;
+        WriteUnauthorized(traceLog_, response);
         return;
       }
       try {
@@ -96,14 +111,23 @@ bool LocalServer::Start() {
         settings_.Save();
         response.set_content(settings_.ToPublicJson().dump(), "application/json");
       } catch (...) {
+        std::string traceId = traceLog_.NewTraceId();
+        json body = {
+            {"ok", false},
+            {"traceId", traceId},
+            {"errorCode", "INVALID_INPUT"},
+            {"notice", "这次设置内容无法保存。当前设置没有改变，你可以检查后再提交。"},
+            {"action", "重新打开设置后再保存。"},
+        };
+        traceLog_.Write("error", traceId, "settings", "invalid", 0, body["notice"]);
         response.status = 400;
-        response.set_content("{\"error\":\"invalid settings\"}", "application/json");
+        response.set_content(body.dump(), "application/json");
       }
     });
 
     server->Post("/v1/video/chunk", [this](const httplib::Request& request, httplib::Response& response) {
       if (!CheckToken(request, token_)) {
-        response.status = 401;
+        WriteUnauthorized(traceLog_, response);
         return;
       }
       try {
@@ -126,19 +150,31 @@ bool LocalServer::Start() {
             {"cacheHit", result.cacheHit},
             {"usedLocalFallback", result.usedLocalFallback},
             {"notice", result.notice},
+            {"traceId", result.traceId},
+            {"errorCode", result.errorCode},
+            {"action", result.action},
             {"cues", cues},
             {"settings", settings_.ToPublicJson()},
         };
         response.set_content(out.dump(), "application/json");
       } catch (...) {
+        std::string traceId = traceLog_.NewTraceId();
+        json body = {
+            {"ok", false},
+            {"traceId", traceId},
+            {"errorCode", "INVALID_INPUT"},
+            {"notice", "这次视频请求内容不完整。当前没有生成字幕，你可以重新播放后再试。"},
+            {"action", "重新打开页面后再开启 LiveSub。"},
+        };
+        traceLog_.Write("error", traceId, "video", "invalid", 0, body["notice"]);
         response.status = 400;
-        response.set_content("{\"error\":\"invalid video chunk\"}", "application/json");
+        response.set_content(body.dump(), "application/json");
       }
     });
 
     server->Post("/v1/manga/page", [this](const httplib::Request& request, httplib::Response& response) {
       if (!CheckToken(request, token_)) {
-        response.status = 401;
+        WriteUnauthorized(traceLog_, response);
         return;
       }
       try {
@@ -153,14 +189,23 @@ bool LocalServer::Start() {
         auto result = engine_.ProcessMangaPage(page);
         response.set_content(MangaToJson(result).dump(), "application/json");
       } catch (...) {
+        std::string traceId = traceLog_.NewTraceId();
+        json body = {
+            {"ok", false},
+            {"traceId", traceId},
+            {"errorCode", "INVALID_INPUT"},
+            {"notice", "这次漫画请求内容不完整。当前没有生成译文，你可以稍后重试。"},
+            {"action", "滚动到清晰的漫画页后再试。"},
+        };
+        traceLog_.Write("error", traceId, "manga", "invalid", 0, body["notice"]);
         response.status = 400;
-        response.set_content("{\"error\":\"invalid manga page\"}", "application/json");
+        response.set_content(body.dump(), "application/json");
       }
     });
 
     server->Post("/v1/translate", [this](const httplib::Request& request, httplib::Response& response) {
       if (!CheckToken(request, token_)) {
-        response.status = 401;
+        WriteUnauthorized(traceLog_, response);
         return;
       }
       try {
@@ -168,17 +213,61 @@ bool LocalServer::Start() {
         auto cue = engine_.TranslateText(body.value("text", ""), body.value("sourceLang", "auto"));
         response.set_content(CueToJson(cue).dump(), "application/json");
       } catch (...) {
+        std::string traceId = traceLog_.NewTraceId();
+        json body = {
+            {"ok", false},
+            {"traceId", traceId},
+            {"errorCode", "INVALID_INPUT"},
+            {"notice", "这次翻译请求内容不完整。当前没有生成译文，你可以重新输入后再试。"},
+            {"action", "重新输入要翻译的文本。"},
+        };
+        traceLog_.Write("error", traceId, "translate", "invalid", 0, body["notice"]);
         response.status = 400;
+        response.set_content(body.dump(), "application/json");
       }
     });
 
     server->Post("/v1/cache/clear", [this](const httplib::Request& request, httplib::Response& response) {
       if (!CheckToken(request, token_)) {
-        response.status = 401;
+        WriteUnauthorized(traceLog_, response);
         return;
       }
       cache_.ClearAll();
       response.set_content("{\"ok\":true}", "application/json");
+    });
+
+    server->Get("/v1/review", [this](const httplib::Request& request, httplib::Response& response) {
+      if (!CheckToken(request, token_)) {
+        WriteUnauthorized(traceLog_, response);
+        return;
+      }
+      std::string traceId = request.has_param("traceId") ? request.get_param_value("traceId") : "";
+      json events = json::array();
+      if (!traceId.empty()) {
+        for (const auto& event : traceLog_.Load(traceId)) {
+          events.push_back({
+              {"time", event.time},
+              {"traceId", event.traceId},
+              {"level", event.level},
+              {"stage", event.stage},
+              {"result", event.result},
+              {"durationMs", event.durationMs},
+              {"message", event.message},
+          });
+        }
+      }
+      json recent = json::array();
+      for (const auto& id : traceLog_.RecentTraceIds(10)) {
+        recent.push_back(id);
+      }
+      json body = {
+          {"ok", !traceId.empty() && !events.empty()},
+          {"traceId", traceId},
+          {"events", events},
+          {"recentTraceIds", recent},
+          {"notice", events.empty() ? "没有找到这次运行记录。你可以换一个运行编号再查。" : "已按运行编号列出这次的运行、报错和日志。"},
+      };
+      response.set_content(body.dump(), "application/json");
     });
 
     server->listen("127.0.0.1", settings_.Get().listenPort);

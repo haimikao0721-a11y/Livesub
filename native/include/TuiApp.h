@@ -5,6 +5,7 @@
 #include "KeyStore.h"
 #include "LocalServer.h"
 #include "SettingsStore.h"
+#include "TraceLog.h"
 
 class TuiApp {
  public:
@@ -13,7 +14,8 @@ class TuiApp {
       KeyStore& keys,
       CacheStore& cache,
       Engine& engine,
-      LocalServer& server);
+      LocalServer& server,
+      TraceLog& traceLog);
   int Run();
 
  private:
@@ -22,6 +24,7 @@ class TuiApp {
   CacheStore& cache_;
   Engine& engine_;
   LocalServer& server_;
+  TraceLog& traceLog_;
 
   void PrintBanner() const;
   void PrintMenu() const;
@@ -31,4 +34,5 @@ class TuiApp {
   void AskCacheFirstTime();
   void ShowProviders() const;
   void RunDemoTranslate();
+  void ReviewTrace();
 };

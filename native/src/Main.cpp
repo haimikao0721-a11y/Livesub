@@ -8,6 +8,7 @@
 #include "OverlayWindow.h"
 #include "Providers.h"
 #include "SettingsStore.h"
+#include "TraceLog.h"
 #include "TuiApp.h"
 
 #include <chrono>
@@ -48,8 +49,9 @@ int main(int argc, char** argv) {
 
   HttpClient httpClient;
   ProviderHub providers(keys, httpClient);
-  Engine engine(settings, keys, cache, providers);
-  LocalServer server(settings, keys, cache, engine, providers, token);
+  TraceLog traceLog(JoinPath(dataDir, "logs"));
+  Engine engine(settings, keys, cache, providers, traceLog);
+  LocalServer server(settings, keys, cache, engine, providers, traceLog, token);
   if (!server.Start()) {
     std::cerr << "本机服务启动失败\n";
     return 1;
@@ -78,7 +80,7 @@ int main(int argc, char** argv) {
       std::this_thread::sleep_for(std::chrono::seconds(1));
     }
   } else {
-    TuiApp tui(settings, keys, cache, engine, server);
+    TuiApp tui(settings, keys, cache, engine, server, traceLog);
     tui.Run();
   }
 
