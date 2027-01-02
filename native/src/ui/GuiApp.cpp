@@ -250,9 +250,6 @@ int GuiApp::Run() {
     auto* brandRow = new QHBoxLayout();
     brandRow->setContentsMargins(4, 0, 0, 8);
     brandRow->setSpacing(10);
-    auto* brandIcon = new QLabel();
-    brandIcon->setFixedSize(28, 28);
-    brandIcon->setPixmap(appIcon.pixmap(28, 28));
     auto* brandTitle = new QLabel("LiveSub");
     brandTitle->setObjectName("brandTitle");
     auto* collapseButton = new QToolButton();
@@ -260,7 +257,6 @@ int GuiApp::Run() {
     collapseButton->setIcon(MakeLineIcon("collapse", QColor("#1c2128")));
     collapseButton->setIconSize(QSize(18, 18));
     collapseButton->setToolTip(Tr("collapseMenu"));
-    brandRow->addWidget(brandIcon, 0, Qt::AlignVCenter);
     brandRow->addWidget(brandTitle, 1, Qt::AlignVCenter);
     brandRow->addWidget(collapseButton, 0, Qt::AlignVCenter);
     sidebarLayout->addLayout(brandRow);
