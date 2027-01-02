@@ -9,30 +9,50 @@ if(WIN32)
   target_compile_definitions(sqlite3 PRIVATE SQLITE_OS_WIN=1)
 endif()
 
-set(LIVESUB_SOURCES
-  src/Main.cpp
-  src/AppPaths.cpp
-  src/SettingsStore.cpp
-  src/KeyStore.cpp
-  src/CacheStore.cpp
-  src/HttpClient.cpp
-  src/JsonUtil.cpp
-  src/Providers.cpp
-  src/OpenModePipeline.cpp
-  src/Engine.cpp
-  src/LocalServer.cpp
-  src/TraceLog.cpp
-  src/TuiApp.cpp
-  src/AudioCapture.cpp
-  src/OverlayWindow.cpp
-)
-
-add_executable(LiveSub ${LIVESUB_SOURCES})
-target_include_directories(LiveSub PRIVATE
+set(LIVESUB_INCLUDE_DIRS
   ${LIVESUB_ROOT}/include
+  ${LIVESUB_ROOT}/include/core
+  ${LIVESUB_ROOT}/include/engine
+  ${LIVESUB_ROOT}/include/providers
+  ${LIVESUB_ROOT}/include/openmode
+  ${LIVESUB_ROOT}/include/review
+  ${LIVESUB_ROOT}/include/server
+  ${LIVESUB_ROOT}/include/ui
   ${LIVESUB_THIRD_PARTY}
   ${LIVESUB_THIRD_PARTY}/sqlite-amalgamation-3500400
 )
+
+set(LIVESUB_CORE_SOURCES
+  src/core/AppPaths.cpp
+  src/core/SettingsStore.cpp
+  src/core/KeyStore.cpp
+  src/core/CacheStore.cpp
+  src/core/HttpClient.cpp
+  src/core/JsonUtil.cpp
+)
+
+set(LIVESUB_PROVIDER_SOURCES
+  src/providers/ProviderHub.cpp
+  src/providers/ProviderDemo.cpp
+  src/providers/ProviderLocal.cpp
+  src/providers/ProviderCloud.cpp
+)
+
+set(LIVESUB_SOURCES
+  src/app/Main.cpp
+  ${LIVESUB_CORE_SOURCES}
+  ${LIVESUB_PROVIDER_SOURCES}
+  src/openmode/OpenModePipeline.cpp
+  src/engine/Engine.cpp
+  src/server/LocalServer.cpp
+  src/review/TraceLog.cpp
+  src/ui/TuiApp.cpp
+  src/ui/AudioCapture.cpp
+  src/ui/OverlayWindow.cpp
+)
+
+add_executable(LiveSub ${LIVESUB_SOURCES})
+target_include_directories(LiveSub PRIVATE ${LIVESUB_INCLUDE_DIRS})
 target_link_libraries(LiveSub PRIVATE sqlite3)
 if(WIN32)
   target_link_libraries(LiveSub PRIVATE ws2_32 winhttp crypt32 ole32 uuid gdi32 user32 dwmapi)
@@ -41,22 +61,13 @@ endif()
 
 add_executable(LiveSubTests
   tests/TestMain.cpp
-  src/AppPaths.cpp
-  src/SettingsStore.cpp
-  src/KeyStore.cpp
-  src/CacheStore.cpp
-  src/JsonUtil.cpp
-  src/Engine.cpp
-  src/Providers.cpp
-  src/OpenModePipeline.cpp
-  src/HttpClient.cpp
-  src/TraceLog.cpp
+  ${LIVESUB_CORE_SOURCES}
+  ${LIVESUB_PROVIDER_SOURCES}
+  src/engine/Engine.cpp
+  src/openmode/OpenModePipeline.cpp
+  src/review/TraceLog.cpp
 )
-target_include_directories(LiveSubTests PRIVATE
-  ${LIVESUB_ROOT}/include
-  ${LIVESUB_THIRD_PARTY}
-  ${LIVESUB_THIRD_PARTY}/sqlite-amalgamation-3500400
-)
+target_include_directories(LiveSubTests PRIVATE ${LIVESUB_INCLUDE_DIRS})
 target_link_libraries(LiveSubTests PRIVATE sqlite3)
 if(WIN32)
   target_link_libraries(LiveSubTests PRIVATE ws2_32 winhttp crypt32 ole32 uuid)

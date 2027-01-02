@@ -6,11 +6,11 @@
   "permissions": ["storage", "tabCapture", "offscreen", "activeTab", "scripting"],
   "host_permissions": ["http://127.0.0.1/*", "<all_urls>"],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background/BackgroundMain.js"
   },
   "action": {
     "default_title": "LiveSub",
-    "default_popup": "popup.html"
+    "default_popup": "popup/PopupView.html"
   },
   "commands": {
     "toggle-livesub": {
@@ -29,8 +29,8 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["content.js"],
-      "css": ["overlay.css"],
+      "js": ["content/OverlayUi.js", "content/MangaOverlay.js", "content/ContentMain.js"],
+      "css": ["content/OverlayStyle.css"],
       "run_at": "document_idle"
     }
   ]

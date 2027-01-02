@@ -1,0 +1,30 @@
+chrome.runtime.onMessage.addListener((message) => {
+  EnsureUi();
+  if (message.type === "SetEnabled") {
+    enabled = !!message.enabled;
+    bilingual = !!message.bilingual;
+    toggleBtn.textContent = enabled ? "LiveSub 开" : "LiveSub";
+    if (enabled) {
+      ProcessManga();
+    } else {
+      subtitleLayer.textContent = "";
+      ClearMangaCovers();
+    }
+  }
+  if (message.type === "SubtitleResult") {
+    bilingual = !!message.bilingual;
+    ShowSubtitle(message.result);
+  }
+  if (message.type === "ClearOverlay") {
+    subtitleLayer.textContent = "";
+    ClearMangaCovers();
+  }
+});
+
+window.addEventListener("scroll", () => {
+  if (enabled) {
+    ProcessManga();
+  }
+});
+
+EnsureUi();

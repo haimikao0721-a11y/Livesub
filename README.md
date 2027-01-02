@@ -1,4 +1,4 @@
-# 实时字幕翻译/LiveSub-实时字幕翻译
+# Realtime Translation/LiveSub-Realtime Translation
 
 ## 中文
 
@@ -13,12 +13,17 @@ LiveSub 是一个本地优先的实时字幕与网页漫画翻译工具。它面
 - tag6: 可用 SQLite 按网址和时间锚点缓存，重看时节省 token
 
 ### tag2: 结构
-- tag1: `native/`：C++ 本机服务、TUI、缓存、服务商适配
-- tag2: `extension/`：Chrome / Edge 插件，负责采集页面音视频画面并叠加字幕
-- tag3: `demo/`：本地演示页
-- tag4: `CONTRIBUTING.md`：贡献规范
-- tag5: `docs/运行复查链路/LiveSub-运行复查链路.md`：运行、报错、日志、复查的说明。日志在 `%APPDATA%\LiveSub\logs\`，TUI 菜单 7 可按运行编号复查
-- tag6: `docs/宽松模式/LiveSub-宽松模式.md`：可关可开的宽松模式。打开后只使用 OCR 和机器翻译
+- tag1: `native/src/app`：程序入口
+- tag2: `native/src/core`：路径、设置、密钥、缓存、HTTP、JSON
+- tag3: `native/src/engine`：字幕、漫画、翻译编排
+- tag4: `native/src/providers`：演示、本地、云端服务商
+- tag5: `native/src/openmode`：宽松模式
+- tag6: `native/src/review`：运行复查日志
+- tag7: `native/src/server`：本机中间层
+- tag8: `native/src/ui`：TUI 和桌面界面
+- tag9: `extension/`：按 background、content、popup、offscreen 拆分的浏览器插件
+- tag10: `docs/ModuleLayout/LiveSub-ModuleLayout.md`：模块边界和文档索引
+- tag11: `docs/EngineeringRules/LiveSub-EngineeringRules.md`：命名、文档和提交规范
 
 ### tag3: 命名规范
 - tag1: 函数使用大驼峰，例如 `TranslateText`
@@ -60,12 +65,17 @@ LiveSub is a local-first tool for live video subtitles and web manga translation
 - tag6: SQLite can cache by URL and time anchor to save tokens on rewatch
 
 ### tag2: Layout
-- tag1: `native/`: C++ local service, TUI, cache, and provider adapters
-- tag2: `extension/`: Chrome / Edge extension that captures page media and draws overlays
-- tag3: `demo/`: local demo page
-- tag4: `CONTRIBUTING.md`: contribution rules
-- tag5: `docs/运行复查链路/LiveSub-运行复查链路.md`: notes for run, error, log, and review. Logs live in `%APPDATA%\LiveSub\logs\`, and TUI menu 7 can review by run id
-- tag6: `docs/宽松模式/LiveSub-宽松模式.md`: optional open mode. When it is on, only OCR and machine translation are used
+- tag1: `native/src/app`: program entry
+- tag2: `native/src/core`: paths, settings, keys, cache, HTTP, and JSON
+- tag3: `native/src/engine`: subtitle, manga, and translation orchestration
+- tag4: `native/src/providers`: demo, local, and cloud providers
+- tag5: `native/src/openmode`: open mode
+- tag6: `native/src/review`: review logs
+- tag7: `native/src/server`: local middle layer
+- tag8: `native/src/ui`: TUI and desktop UI
+- tag9: `extension/`: browser extension split into background, content, popup, and offscreen
+- tag10: `docs/ModuleLayout/LiveSub-ModuleLayout.md`: module boundaries and doc index
+- tag11: `docs/EngineeringRules/LiveSub-EngineeringRules.md`: naming, docs, and submit rules
 
 ### tag3: Naming rules
 - tag1: Functions use PascalCase, for example `TranslateText`
