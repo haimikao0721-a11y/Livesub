@@ -55,7 +55,7 @@ function ShowSubtitle(result) {
     if (subtitleLayer) {
       subtitleLayer.textContent = "";
     }
-  }, 3500);
+  }, 8000);
 }
 
 function ClearMangaCovers() {

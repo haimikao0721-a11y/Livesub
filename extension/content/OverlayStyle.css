@@ -1,6 +1,7 @@
 #livesub-subtitle-layer {
   position: fixed;
   left: 50%;
+  bottom: 48px;
   transform: translateX(-50%);
   z-index: 2147483646;
   pointer-events: none;
@@ -8,6 +9,8 @@
   max-width: 80%;
   line-height: 1.35;
   white-space: pre-wrap;
+  color: #fff;
+  text-shadow: 0 0 4px #000, 0 0 8px #000;
 }
 
 .livesub-manga-cover {
