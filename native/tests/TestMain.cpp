@@ -151,7 +151,26 @@ int main() {
   auto captionResult = engine.TranslateCaptions("demo://caption", {caption}, "en");
   Expect(captionResult.ok && captionResult.cues.size() == 1 && !captionResult.cues[0].translatedText.empty(), "translate captions");
   auto timed = engine.LoadTimedCues("demo://caption", 500, 501);
-  Expect(timed.ok && !timed.cues.empty(), "load timed cues");
+  Expect(timed.ok && !timed.cues.empty() && !timed.traceId.empty(), "load timed cues");
+  Expect(!traceLog.Load(timed.traceId).empty(), "timed cues write a trace");
+  VideoChunkRequest emptyAudio;
+  emptyAudio.mediaKey = "demo://empty-audio";
+  emptyAudio.startMs = 0;
+  emptyAudio.endMs = 800;
+  emptyAudio.preferCache = false;
+  auto emptyResult = engine.ProcessVideoChunk(emptyAudio);
+  Expect(!emptyResult.ok && emptyResult.cues.empty() && emptyResult.notice.find("demo speech") == std::string::npos, "empty audio does not invent demo speech");
+  Expect(!emptyResult.traceId.empty() && !traceLog.Load(emptyResult.traceId).empty(), "empty audio writes a trace");
+  auto translated = engine.TranslateText("trace hello", "en");
+  Expect(!translated.translatedText.empty() && !engine.LastTraceId().empty() && engine.LastOk(), "translate returns a trace");
+  Expect(traceLog.Load(engine.LastTraceId()).size() >= 2, "translate trace has start and result");
+  MangaRequest emptyImage;
+  emptyImage.mediaKey = "demo://empty-image";
+  emptyImage.pageKey = "empty-p1";
+  emptyImage.mimeType = "image/png";
+  emptyImage.preferCache = false;
+  auto emptyPage = engine.ProcessMangaPage(emptyImage);
+  Expect(emptyPage.blocks.empty() && emptyPage.notice.find("demo manga text") == std::string::npos, "empty image does not invent demo manga");
 
   auto parsedModels = ParseModelList(
       "{\"data\":[{\"id\":\"gpt-4o-mini\",\"architecture\":{\"input_modalities\":[\"text\",\"image\"]}},"

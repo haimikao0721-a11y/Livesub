@@ -242,6 +242,7 @@ bool LocalServer::Start() {
             {"ok", result.ok},
             {"cacheHit", result.cacheHit},
             {"notice", result.notice},
+            {"traceId", result.traceId},
             {"cues", outCues},
             {"settings", settings_.ToPublicJson()},
         };
@@ -291,7 +292,11 @@ bool LocalServer::Start() {
       try {
         json body = json::parse(request.body);
         auto cue = engine_.TranslateText(body.value("text", ""), body.value("sourceLang", "auto"));
-        response.set_content(CueToJson(cue).dump(), "application/json");
+        json out = CueToJson(cue);
+        out["ok"] = engine_.LastOk();
+        out["traceId"] = engine_.LastTraceId();
+        out["notice"] = engine_.LastNotice().empty() ? SharedLanguages().Text(engine_.LastOk() ? "noticeTranslateDone" : "noticeTranslateUnavailable") : engine_.LastNotice();
+        response.set_content(out.dump(), "application/json");
       } catch (...) {
         std::string traceId = traceLog_.NewTraceId();
         json body = {
@@ -325,7 +330,7 @@ bool LocalServer::Start() {
         for (const auto& cue : cues) {
           items.push_back(CueToJson(cue));
         }
-        json out = {{"ok", true}, {"items", items}};
+        json out = {{"ok", true}, {"items", items}, {"traceId", engine_.LastTraceId()}};
         response.set_content(out.dump(), "application/json");
       } catch (...) {
         std::string traceId = traceLog_.NewTraceId();
@@ -375,12 +380,20 @@ bool LocalServer::Start() {
       for (const auto& id : traceLog_.RecentTraceIds(10)) {
         recent.push_back(id);
       }
+      std::string notice = "已按运行编号列出这次的运行、报错和日志。";
+      bool ok = !traceId.empty() && !events.empty();
+      if (traceId.empty()) {
+        ok = !recent.empty();
+        notice = recent.empty() ? "还没有可复查的运行记录。" : "已列出最近的运行编号。你可以选一个编号查看这次的运行、报错和日志。";
+      } else if (events.empty()) {
+        notice = "没有找到这次运行记录。你可以换一个运行编号再查。";
+      }
       json body = {
-          {"ok", !traceId.empty() && !events.empty()},
+          {"ok", ok},
           {"traceId", traceId},
           {"events", events},
           {"recentTraceIds", recent},
-          {"notice", events.empty() ? "没有找到这次运行记录。你可以换一个运行编号再查。" : "已按运行编号列出这次的运行、报错和日志。"},
+          {"notice", notice},
       };
       response.set_content(body.dump(), "application/json");
     });
