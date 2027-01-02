@@ -5,6 +5,10 @@ let pageReplaceApplying = false;
 let pageReplaceObserver = null;
 let pageReplaceForward = new Map();
 let pageReplaceBackward = new Map();
+let pageReplaceSeen = new WeakSet();
+let pageReplaceTimer = 0;
+let pageReplaceScanBusy = false;
+let pageReplaceScanAgain = false;
 
 function NormalizePageText(text) {
   return (text || "").replace(/\s+/g, " ").trim();
@@ -16,6 +20,14 @@ function IsLiveSubNode(node) {
     return true;
   }
   return !!parent.closest("#livesub-subtitle-layer, #livesub-toggle-btn, .livesub-manga-cover, #livesub-page-status");
+}
+
+function IsSkippedTranslateNode(node) {
+  const parent = node && node.parentElement;
+  if (!parent) {
+    return true;
+  }
+  return !!parent.closest("[translate='no'], .notranslate");
 }
 
 function IsVisibleTextParent(parent) {
@@ -49,7 +61,7 @@ function CollectVisibleTextNodes() {
     if (!text || text.length < 2) {
       continue;
     }
-    if (IsLiveSubNode(node)) {
+    if (IsLiveSubNode(node) || IsSkippedTranslateNode(node)) {
       continue;
     }
     if (!IsVisibleTextParent(node.parentElement)) {
@@ -86,6 +98,14 @@ function WriteNodeText(node, text) {
   node.nodeValue = leading + text + trailing;
 }
 
+function RememberOriginal(node, raw) {
+  if (!node || pageReplaceSeen.has(node)) {
+    return;
+  }
+  pageReplaceSeen.add(node);
+  pageTextOriginals.push({ node, text: raw });
+}
+
 function ApplyPageTranslations() {
   if (!pageReplaceActive || pageReplaceForward.size === 0) {
     return 0;
@@ -99,6 +119,7 @@ function ApplyPageTranslations() {
       if (!translated || translated === current) {
         return;
       }
+      RememberOriginal(node, node.nodeValue);
       WriteNodeText(node, translated);
       changed += 1;
     });
@@ -119,21 +140,101 @@ function CountReplacedNodes() {
   return count;
 }
 
-function StartPageReplaceObserver() {
-  if (pageReplaceObserver || !document.body) {
+function SchedulePageReplaceScan() {
+  if (!pageReplaceActive) {
     return;
   }
-  pageReplaceObserver = new MutationObserver(() => {
-    if (!pageReplaceActive || pageReplaceApplying) {
+  if (pageReplaceTimer) {
+    clearTimeout(pageReplaceTimer);
+  }
+  pageReplaceTimer = setTimeout(() => {
+    pageReplaceTimer = 0;
+    ScanAndTranslateNewText();
+  }, 280);
+}
+
+function OnPageReplaceScroll() {
+  SchedulePageReplaceScan();
+}
+
+async function ScanAndTranslateNewText() {
+  if (!pageReplaceActive) {
+    return;
+  }
+  if (pageReplaceScanBusy || pageTextBusy) {
+    pageReplaceScanAgain = true;
+    return;
+  }
+  pageReplaceScanBusy = true;
+  try {
+    ApplyPageTranslations();
+    const pending = [];
+    CollectVisibleTextNodes().forEach((node) => {
+      const current = NormalizePageText(node.nodeValue);
+      if (!current || current.length < 2) {
+        return;
+      }
+      if (pageReplaceBackward.has(current) || pageReplaceForward.has(current)) {
+        return;
+      }
+      pending.push({ node, text: current, raw: node.nodeValue });
+    });
+    if (pending.length === 0) {
       return;
     }
+    const packed = UniqueTexts(pending.map((item) => item.text));
+    const result = await chrome.runtime.sendMessage({
+      type: "TranslateBatch",
+      texts: packed.unique,
+      sourceLang: "auto",
+    });
+    if (!pageReplaceActive) {
+      return;
+    }
+    if (!result || !result.ok || !Array.isArray(result.items)) {
+      return;
+    }
+    pending.forEach((item, index) => {
+      const translated = NormalizePageText((result.items[packed.indexes[index]] || {}).translatedText || "");
+      if (!translated || translated === item.text) {
+        return;
+      }
+      pageReplaceForward.set(item.text, translated);
+      pageReplaceBackward.set(translated, item.text);
+      RememberOriginal(item.node, item.raw);
+    });
     ApplyPageTranslations();
-  });
-  pageReplaceObserver.observe(document.body, {
-    childList: true,
-    subtree: true,
-    characterData: true,
-  });
+    ShowPageStatus("已替换当前可见文字，共 " + CountReplacedNodes() + " 处。");
+  } catch (error) {
+    ShowPageStatus("新出现的网页文字没有替换完成，你可以稍后再试。");
+  } finally {
+    pageReplaceScanBusy = false;
+    if (pageReplaceScanAgain && pageReplaceActive) {
+      pageReplaceScanAgain = false;
+      SchedulePageReplaceScan();
+    }
+  }
+}
+
+function StartPageReplaceObserver() {
+  if (!document.body) {
+    return;
+  }
+  if (!pageReplaceObserver) {
+    pageReplaceObserver = new MutationObserver(() => {
+      if (!pageReplaceActive || pageReplaceApplying) {
+        return;
+      }
+      ApplyPageTranslations();
+      SchedulePageReplaceScan();
+    });
+    pageReplaceObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+  }
+  window.addEventListener("scroll", OnPageReplaceScroll, { passive: true });
 }
 
 function StopPageReplaceObserver() {
@@ -141,6 +242,12 @@ function StopPageReplaceObserver() {
     pageReplaceObserver.disconnect();
     pageReplaceObserver = null;
   }
+  window.removeEventListener("scroll", OnPageReplaceScroll);
+  if (pageReplaceTimer) {
+    clearTimeout(pageReplaceTimer);
+    pageReplaceTimer = 0;
+  }
+  pageReplaceScanAgain = false;
 }
 
 function UniqueTexts(texts) {
@@ -180,7 +287,8 @@ async function ReplacePageText() {
       ShowPageStatus((result && result.notice) || "网页文字替换没有完成。");
       return { ok: false, notice: (result && result.notice) || "网页文字替换没有完成。" };
     }
-    pageTextOriginals = nodes.map((node) => ({ node, text: node.nodeValue }));
+    pageTextOriginals = [];
+    pageReplaceSeen = new WeakSet();
     pageReplaceForward = new Map();
     pageReplaceBackward = new Map();
     texts.forEach((source, index) => {
@@ -196,6 +304,7 @@ async function ReplacePageText() {
       ShowPageStatus("译文和原文相同，页面文字没有换成新的内容。");
       return { ok: false, notice: "译文和原文相同，页面文字没有换成新的内容。" };
     }
+    nodes.forEach((node) => RememberOriginal(node, node.nodeValue));
     pageReplaceActive = true;
     ApplyPageTranslations();
     StartPageReplaceObserver();
@@ -208,7 +317,7 @@ async function ReplacePageText() {
       ShowPageStatus("页面文字没有换成译文，请再试一次。");
       return { ok: false, notice: "页面文字没有换成译文，请再试一次。" };
     }
-    const notice = "已替换当前可见文字，共 " + changed + " 处。";
+    const notice = "已替换当前可见文字，共 " + changed + " 处。页面更新后会继续替换新出现的文字。";
     ShowPageStatus(notice);
     return { ok: true, count: changed, notice };
   } catch (error) {
@@ -216,6 +325,10 @@ async function ReplacePageText() {
     return { ok: false, notice: "网页文字替换没有完成，你可以稍后重试。" };
   } finally {
     pageTextBusy = false;
+    if (pageReplaceScanAgain && pageReplaceActive) {
+      pageReplaceScanAgain = false;
+      SchedulePageReplaceScan();
+    }
   }
 }
 
@@ -242,6 +355,7 @@ function RestorePageText() {
     pageReplaceApplying = false;
   }
   pageTextOriginals = [];
+  pageReplaceSeen = new WeakSet();
   pageReplaceForward = new Map();
   pageReplaceBackward = new Map();
   const status = document.getElementById("livesub-page-status");
