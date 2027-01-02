@@ -39,6 +39,8 @@ json SettingsStore::ToPublicJson() const {
       {"localFallback", settings_.localFallback},
       {"openMode", settings_.openMode},
       {"openDict", settings_.openDict},
+      {"localLlmUrl", settings_.localLlmUrl},
+      {"localLlmModel", settings_.localLlmModel},
       {"timingMode", settings_.timingMode},
       {"subtitleMode", settings_.subtitleMode},
       {"cacheEnabled", settings_.cacheEnabled},
@@ -66,6 +68,8 @@ void SettingsStore::ApplyPublicJson(const json& body) {
   settings_.localFallback = body.value("localFallback", settings_.localFallback);
   settings_.openMode = body.value("openMode", settings_.openMode);
   settings_.openDict = body.value("openDict", settings_.openDict);
+  settings_.localLlmUrl = body.value("localLlmUrl", settings_.localLlmUrl);
+  settings_.localLlmModel = body.value("localLlmModel", settings_.localLlmModel);
   settings_.timingMode = body.value("timingMode", settings_.timingMode);
   settings_.subtitleMode = body.value("subtitleMode", settings_.subtitleMode);
   settings_.cacheEnabled = body.value("cacheEnabled", settings_.cacheEnabled);

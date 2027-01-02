@@ -43,7 +43,8 @@ static HttpResponse SendWinHttp(
     const std::string& url,
     const std::map<std::string, std::string>& headers,
     const std::string& contentType,
-    const std::string& body) {
+    const std::string& body,
+    int timeoutMs) {
   HttpResponse response;
   URL_COMPONENTS parts;
   std::wstring wideUrl;
@@ -59,6 +60,11 @@ static HttpResponse SendWinHttp(
   if (!session) {
     response.error = "WinHTTP 初始化失败";
     return response;
+  }
+  if (timeoutMs > 0) {
+    WinHttpSetTimeouts(session, timeoutMs, timeoutMs, timeoutMs, timeoutMs);
+  } else {
+    WinHttpSetTimeouts(session, 2000, 1500, 15000, 60000);
   }
   HINTERNET connect = WinHttpConnect(session, host.c_str(), parts.nPort, 0);
   if (!connect) {
@@ -129,9 +135,12 @@ static HttpResponse SendWinHttp(
 }
 #endif
 
-HttpResponse HttpClient::Get(const std::string& url, const std::map<std::string, std::string>& headers) const {
+HttpResponse HttpClient::Get(
+    const std::string& url,
+    const std::map<std::string, std::string>& headers,
+    int timeoutMs) const {
 #ifdef _WIN32
-  return SendWinHttp("GET", url, headers, "", "");
+  return SendWinHttp("GET", url, headers, "", "", timeoutMs);
 #else
   HttpResponse response;
   response.error = "当前仅实现 Windows HTTP";
@@ -144,7 +153,7 @@ HttpResponse HttpClient::PostJson(
     const std::map<std::string, std::string>& headers,
     const std::string& jsonBody) const {
 #ifdef _WIN32
-  return SendWinHttp("POST", url, headers, "application/json", jsonBody);
+  return SendWinHttp("POST", url, headers, "application/json", jsonBody, 0);
 #else
   HttpResponse response;
   response.error = "当前仅实现 Windows HTTP";
@@ -159,7 +168,7 @@ HttpResponse HttpClient::PostBytes(
     const std::vector<unsigned char>& body) const {
 #ifdef _WIN32
   std::string packed(body.begin(), body.end());
-  return SendWinHttp("POST", url, headers, contentType, packed);
+  return SendWinHttp("POST", url, headers, contentType, packed, 0);
 #else
   HttpResponse response;
   response.error = "当前仅实现 Windows HTTP";

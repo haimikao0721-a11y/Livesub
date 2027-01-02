@@ -33,6 +33,7 @@
 - tag4: `docs/OpenMode/LiveSub-OpenMode.md`
 - tag5: `docs/RuntimeReview/LiveSub-RuntimeReview.md`
 - tag6: `docs/EngineeringRules/LiveSub-EngineeringRules.md`
+- tag7: `docs/LocalModel/LiveSub-LocalModel.md`
 
 ## English
 
@@ -67,3 +68,4 @@ This document describes LiveSub module boundaries after the split. Chinese comes
 - tag4: `docs/OpenMode/LiveSub-OpenMode.md`
 - tag5: `docs/RuntimeReview/LiveSub-RuntimeReview.md`
 - tag6: `docs/EngineeringRules/LiveSub-EngineeringRules.md`
+- tag7: `docs/LocalModel/LiveSub-LocalModel.md`

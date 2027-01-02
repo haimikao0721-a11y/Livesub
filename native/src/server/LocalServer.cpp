@@ -93,10 +93,15 @@ bool LocalServer::Start() {
             {"hasKey", keys_.HasKey(item.id)},
         });
       }
+      bool localAvailable = providers_.LocalLlmAvailable();
       json body = {
           {"settings", settings_.ToPublicJson()},
           {"providers", providers},
           {"cacheCount", cache_.CountCues()},
+          {"localLlm",
+           {{"available", localAvailable},
+            {"url", settings_.Get().localLlmUrl},
+            {"model", localAvailable ? providers_.LocalLlmModel() : settings_.Get().localLlmModel}}},
       };
       response.set_content(body.dump(), "application/json");
     });

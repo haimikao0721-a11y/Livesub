@@ -25,6 +25,13 @@
       <option value="en">英语</option>
       <option value="ja">日语</option>
     </select>
+    <label>翻译和漫画引擎</label>
+    <select id="engineSelect">
+      <option value="deepseek">DeepSeek</option>
+      <option value="local">本地大模型（可选）</option>
+      <option value="demo">演示模式</option>
+    </select>
+    <div class="status" id="localLlmStatus">本地大模型默认不安装</div>
     <button id="toggleBtn">开启实时翻译</button>
     <button id="bilingualBtn">切换双语</button>
     <button id="openModeBtn">开启宽松模式</button>

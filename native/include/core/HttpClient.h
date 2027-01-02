@@ -14,7 +14,8 @@ class HttpClient {
  public:
   HttpResponse Get(
       const std::string& url,
-      const std::map<std::string, std::string>& headers) const;
+      const std::map<std::string, std::string>& headers,
+      int timeoutMs = 0) const;
   HttpResponse PostJson(
       const std::string& url,
       const std::map<std::string, std::string>& headers,

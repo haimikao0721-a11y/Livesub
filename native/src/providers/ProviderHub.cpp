@@ -2,9 +2,10 @@
 
 #include "AppPaths.h"
 #include "ProviderInternal.h"
+#include "SettingsStore.h"
 
-ProviderHub::ProviderHub(KeyStore& keyStore, HttpClient& httpClient)
-    : keyStore_(keyStore), httpClient_(httpClient) {}
+ProviderHub::ProviderHub(KeyStore& keyStore, HttpClient& httpClient, SettingsStore& settings)
+    : keyStore_(keyStore), httpClient_(httpClient), settings_(settings) {}
 
 std::vector<ProviderInfo> ProviderHub::ListProviders() const {
   return {
@@ -14,7 +15,7 @@ std::vector<ProviderInfo> ProviderHub::ListProviders() const {
       {"openai", "OpenAI", "中到高", "接入简单，多语言稳，实时识别更贵", true, true, true},
       {"claude", "Claude", "中到高", "可作为用户自选翻译/看图服务", false, true, true},
       {"aliyun", "阿里云", "低到中", "中文实时识别常见，按小时计费", true, true, false},
-      {"local", "本地模型", "无按次费用", "需自行安装 whisper.cpp 等本地引擎", true, true, true},
+      {"local", "本地大模型", "无按次费用", "可选。电脑带得动时再安装，默认不打包模型", true, true, true},
       {"demo", "演示模式", "免费", "无密钥时用于跑通流程，不调用外网", true, true, true},
   };
 }
@@ -26,6 +27,20 @@ bool ProviderHub::LocalAsrAvailable() const {
 
 bool ProviderHub::LocalOcrAvailable() const {
   return !GetEnvOrEmpty("LIVESUB_OCR").empty();
+}
+
+bool ProviderHub::LocalLlmAvailable() const {
+  std::string detectedModel;
+  return ProbeLocalLlm(httpClient_, settings_.Get().localLlmUrl, detectedModel);
+}
+
+std::string ProviderHub::LocalLlmModel() const {
+  if (!settings_.Get().localLlmModel.empty()) {
+    return settings_.Get().localLlmModel;
+  }
+  std::string detectedModel;
+  ProbeLocalLlm(httpClient_, settings_.Get().localLlmUrl, detectedModel);
+  return detectedModel;
 }
 
 ProviderResult ProviderHub::Transcribe(const std::string& providerId, const AsrRequest& request) const {
@@ -44,7 +59,9 @@ ProviderResult ProviderHub::Transcribe(const std::string& providerId, const AsrR
 
 ProviderResult ProviderHub::Translate(const std::string& providerId, const TranslateRequest& request) const {
   if (providerId == "demo") return DemoTranslate(request);
-  if (providerId == "local") return LocalTranslate(request);
+  if (providerId == "local") {
+    return LocalTranslate(httpClient_, settings_.Get().localLlmUrl, LocalLlmModel(), request);
+  }
   if (providerId == "deepseek") {
     return OpenAiCompatTranslate(httpClient_, "https://api.deepseek.com/chat/completions", keyStore_.GetKey("deepseek"),
                                  "deepseek-flash", request);
@@ -70,7 +87,9 @@ ProviderResult ProviderHub::Translate(const std::string& providerId, const Trans
 
 ProviderResult ProviderHub::ReadManga(const std::string& providerId, const VisionRequest& request) const {
   if (providerId == "demo") return DemoManga(request);
-  if (providerId == "local") return LocalManga(LocalOcrAvailable(), request);
+  if (providerId == "local") {
+    return LocalManga(httpClient_, LocalLlmAvailable(), settings_.Get().localLlmUrl, LocalLlmModel(), request);
+  }
   if (providerId == "deepseek") {
     return OpenAiCompatVision(httpClient_, "https://api.deepseek.com/chat/completions", keyStore_.GetKey("deepseek"),
                               "deepseek-flash", request);

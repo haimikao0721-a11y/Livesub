@@ -11,8 +11,18 @@ ProviderResult DemoAsr(const AsrRequest& request);
 ProviderResult DemoTranslate(const TranslateRequest& request);
 ProviderResult DemoManga(const VisionRequest& request);
 ProviderResult LocalAsr(bool available, const AsrRequest& request);
-ProviderResult LocalTranslate(const TranslateRequest& request);
-ProviderResult LocalManga(bool available, const VisionRequest& request);
+ProviderResult LocalTranslate(
+    HttpClient& httpClient,
+    const std::string& url,
+    const std::string& model,
+    const TranslateRequest& request);
+ProviderResult LocalManga(
+    HttpClient& httpClient,
+    bool available,
+    const std::string& url,
+    const std::string& model,
+    const VisionRequest& request);
+bool ProbeLocalLlm(HttpClient& httpClient, const std::string& chatUrl, std::string& detectedModel);
 ProviderResult OpenAiCompatTranslate(
     HttpClient& httpClient,
     const std::string& url,
