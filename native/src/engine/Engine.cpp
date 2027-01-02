@@ -309,6 +309,37 @@ VideoChunkResponse Engine::LoadTimedCues(const std::string& mediaKey, int64_t st
 }
 
 std::vector<SubtitleCue> Engine::TranslateBatch(const std::vector<std::string>& texts, const std::string& sourceLang) {
+  const auto& settings = settings_.Get();
+  if (settings.openMode) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    std::vector<std::string> unique;
+    std::vector<size_t> indexes;
+    for (const auto& text : texts) {
+      size_t found = unique.size();
+      for (size_t index = 0; index < unique.size(); ++index) {
+        if (unique[index] == text) {
+          found = index;
+          break;
+        }
+      }
+      if (found == unique.size()) {
+        unique.push_back(text);
+      }
+      indexes.push_back(found);
+    }
+    auto translated = openMode_.TranslateBatch(unique, sourceLang, settings.targetLang, settings.openDict);
+    std::vector<SubtitleCue> cues;
+    for (size_t index = 0; index < texts.size(); ++index) {
+      SubtitleCue cue;
+      cue.sourceText = texts[index];
+      size_t uniqueIndex = indexes[index];
+      cue.translatedText = uniqueIndex < translated.size() ? translated[uniqueIndex] : texts[index];
+      cue.sourceLang = sourceLang;
+      cue.targetLang = settings.targetLang;
+      cues.push_back(cue);
+    }
+    return cues;
+  }
   std::vector<SubtitleCue> cues;
   for (const auto& text : texts) {
     cues.push_back(TranslateText(text, sourceLang));

@@ -14,17 +14,20 @@
 }
 
 .livesub-manga-cover {
-  position: absolute;
+  position: fixed;
   z-index: 2147483645;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  overflow: hidden;
+  overflow: visible;
   pointer-events: none;
   box-sizing: border-box;
-  padding: 2px;
+  padding: 3px 4px;
   font-weight: 700;
+  line-height: 1.2;
+  white-space: normal;
+  word-break: break-word;
 }
 
 #livesub-toggle-btn {

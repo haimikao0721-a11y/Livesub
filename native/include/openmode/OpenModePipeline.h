@@ -4,6 +4,7 @@
 #include "Types.h"
 
 #include <string>
+#include <vector>
 
 class OpenModePipeline {
  public:
@@ -13,6 +14,11 @@ class OpenModePipeline {
   OpenModePipeline& operator=(const OpenModePipeline&) = delete;
   ProviderResult ReadManga(const VisionRequest& request, bool useDict);
   ProviderResult Translate(const TranslateRequest& request, bool useDict);
+  std::vector<std::string> TranslateBatch(
+      const std::vector<std::string>& texts,
+      const std::string& sourceLang,
+      const std::string& targetLang,
+      bool useDict);
   bool Available() const;
 
  private:
