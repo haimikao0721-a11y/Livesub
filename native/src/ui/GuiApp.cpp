@@ -250,14 +250,12 @@ int GuiApp::Run() {
     auto* brandRow = new QHBoxLayout();
     brandRow->setContentsMargins(4, 0, 0, 8);
     brandRow->setSpacing(10);
-    auto* brandTitle = new QLabel("LiveSub");
-    brandTitle->setObjectName("brandTitle");
     auto* collapseButton = new QToolButton();
     collapseButton->setObjectName("collapseButton");
     collapseButton->setIcon(MakeLineIcon("collapse", QColor("#1c2128")));
     collapseButton->setIconSize(QSize(18, 18));
     collapseButton->setToolTip(Tr("collapseMenu"));
-    brandRow->addWidget(brandTitle, 1, Qt::AlignVCenter);
+    brandRow->addStretch();
     brandRow->addWidget(collapseButton, 0, Qt::AlignVCenter);
     sidebarLayout->addLayout(brandRow);
 
@@ -870,7 +868,6 @@ int GuiApp::Run() {
     bool sidebarCollapsed = false;
     auto applySidebar = [&]() {
       sidebar->setFixedWidth(sidebarCollapsed ? SIDEBAR_COLLAPSED : SIDEBAR_EXPANDED);
-      brandTitle->setVisible(!sidebarCollapsed);
       collapseButton->setVisible(!sidebarCollapsed);
       expandButton->setVisible(sidebarCollapsed);
       for (auto* label : groupLabels) {
