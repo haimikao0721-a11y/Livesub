@@ -77,15 +77,6 @@ function ShowPageStatus(text) {
   if (!status) {
     status = document.createElement("div");
     status.id = "livesub-page-status";
-    status.style.position = "fixed";
-    status.style.left = "16px";
-    status.style.bottom = "16px";
-    status.style.zIndex = "2147483646";
-    status.style.background = "rgba(0,0,0,0.72)";
-    status.style.color = "#fff";
-    status.style.padding = "8px 10px";
-    status.style.fontSize = "13px";
-    status.style.maxWidth = "70%";
     document.documentElement.appendChild(status);
   }
   status.textContent = text;

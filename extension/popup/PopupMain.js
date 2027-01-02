@@ -1,6 +1,7 @@
 let uiStrings = {};
 let langNames = {};
 let targetCodes = ["zh", "en", "ja", "ko", "es", "fr", "de", "ru"];
+let popupConnected = false;
 
 function Text(key, fallback) {
   return uiStrings[key] || fallback || key;
@@ -8,6 +9,18 @@ function Text(key, fallback) {
 
 function LangLabel(code) {
   return langNames[code] || code;
+}
+
+function SetStatus(text, tone) {
+  const status = document.getElementById("status");
+  status.textContent = text;
+  status.dataset.tone = tone || "";
+}
+
+function SetActionsEnabled(connected) {
+  ["toggleBtn", "bilingualBtn", "replacePageBtn", "restorePageBtn", "openModeBtn", "targetLang", "engineSelect"].forEach((id) => {
+    document.getElementById(id).disabled = !connected;
+  });
 }
 
 async function LoadBundledPack(code) {
@@ -37,7 +50,12 @@ function FillTargetLang(selected) {
 }
 
 function ApplyPopupText() {
-  document.getElementById("status").textContent = Text("popupConnecting", "正在连接本机服务...");
+  SetStatus(Text("popupConnecting", "正在连接本机服务..."));
+  document.getElementById("connSummary").textContent = Text("popupConnection", "连接");
+  document.getElementById("liveTitle").textContent = Text("popupLiveSection", "实时翻译");
+  document.getElementById("pageTitle").textContent = Text("popupPageSection", "网页文字");
+  document.getElementById("pageHint").textContent = Text("popupPageHint", "替换后，页面新出现的文字也会继续换成译文。");
+  document.getElementById("modeTitle").textContent = Text("popupModeSection", "模式");
   document.getElementById("portLabel").textContent = Text("popupPort", "本机端口");
   document.getElementById("tokenLabel").textContent = Text("popupToken", "本机令牌");
   document.getElementById("tokenInput").placeholder = Text("popupTokenPlaceholder", "来自 %APPDATA%\\LiveSub\\token.txt");
@@ -50,7 +68,7 @@ function ApplyPopupText() {
   document.getElementById("engineSelect").querySelector("option[value='demo']").textContent = Text("nameDemo", "演示模式");
   document.getElementById("localLlmStatus").textContent = Text("popupLocalDefault", "本地大模型默认不安装");
   document.getElementById("toggleBtn").textContent = Text("popupToggleOn", "开启实时翻译");
-  document.getElementById("bilingualBtn").textContent = Text("popupBilingual", "切换双语");
+  document.getElementById("bilingualBtn").textContent = Text("popupBilingualOff", "双语已关闭");
   document.getElementById("openModeBtn").textContent = Text("popupOpenModeOn", "开启宽松模式");
   document.getElementById("openDictBtn").textContent = Text("popupDictOff", "关闭内置词典");
   document.getElementById("replacePageBtn").textContent = Text("popupReplace", "替换网页文字");
@@ -58,6 +76,14 @@ function ApplyPopupText() {
 }
 
 async function LoadState() {
+  try {
+    await LoadStateNow();
+  } finally {
+    document.body.dataset.ready = "true";
+  }
+}
+
+async function LoadStateNow() {
   const stored = await chrome.storage.local.get(["livesubPort", "livesubToken"]);
   document.getElementById("portInput").value = stored.livesubPort || 17890;
   document.getElementById("tokenInput").value = stored.livesubToken || "";
@@ -72,26 +98,31 @@ async function LoadState() {
     await LoadBundledPack(state.uiLang);
   }
   ApplyPopupText();
-  const status = document.getElementById("status");
-  const toggleBtn = document.getElementById("toggleBtn");
-  if (!state || !state.connected) {
-    status.textContent = Text("popupDisconnected", "未连接到本机 LiveSub，请先启动桌面程序并保存令牌。");
-    FillTargetLang((state && state.targetLang) || "zh");
+  popupConnected = !!(state && state.connected);
+  document.getElementById("connBox").open = !popupConnected;
+  SetActionsEnabled(popupConnected);
+  document.getElementById("toggleBtn").textContent = state && state.enabled ? Text("popupToggleOff", "关闭实时翻译") : Text("popupToggleOn", "开启实时翻译");
+  document.getElementById("bilingualBtn").textContent = state && state.bilingual ? Text("popupBilingualOn", "双语已开启") : Text("popupBilingualOff", "双语已关闭");
+  FillTargetLang((state && state.targetLang) || "zh");
+  if (!popupConnected) {
+    SetStatus(Text("popupDisconnected", "未连接到本机 LiveSub，请先启动桌面程序并保存令牌。"), "warn");
+    document.getElementById("openDictBtn").disabled = true;
+    document.getElementById("openDictBtn").title = Text("popupDictNeedOpen", "内置词典在宽松模式里使用。");
     return;
   }
   const engineSelect = document.getElementById("engineSelect");
   const selectedEngine = engineSelect.querySelector("option[value='" + (state.translateProvider || "deepseek") + "']");
   const engineName = state.translateProvider === "local" ? Text("nameLocal", "本地大模型") : state.translateProvider === "demo" ? Text("nameDemo", "演示模式") : (selectedEngine ? selectedEngine.textContent : state.translateProvider);
   if (state.openMode) {
-    status.textContent = (state.enabled ? Text("popupEnabled", "实时翻译已开启") : Text("popupConnected", "本机服务已连接")) + "。" + Text("popupOpenModeActive", "当前使用本地机器翻译。");
+    SetStatus((state.enabled ? Text("popupEnabled", "实时翻译已开启") : Text("popupConnected", "本机服务已连接")) + "。" + Text("popupOpenModeActive", "当前使用本地机器翻译。"), state.enabled ? "ok" : "");
   } else {
-    status.textContent = (state.enabled ? Text("popupEnabled", "实时翻译已开启") : Text("popupConnected", "本机服务已连接")) + "。" + Text("popupCurrentEngine", "当前引擎：") + engineName;
+    SetStatus((state.enabled ? Text("popupEnabled", "实时翻译已开启") : Text("popupConnected", "本机服务已连接")) + "。" + Text("popupCurrentEngine", "当前引擎：") + engineName, state.enabled ? "ok" : "");
   }
-  toggleBtn.textContent = state.enabled ? Text("popupToggleOff", "关闭实时翻译") : Text("popupToggleOn", "开启实时翻译");
-  FillTargetLang(state.targetLang || "zh");
   document.getElementById("openModeBtn").textContent = state.openMode ? Text("popupOpenModeOff", "关闭宽松模式") : Text("popupOpenModeOn", "开启宽松模式");
   document.getElementById("openDictBtn").textContent = state.openDict ? Text("popupDictOff", "关闭内置词典") : Text("popupDictOn", "开启内置词典");
-  document.getElementById("engineSelect").value = state.translateProvider || "deepseek";
+  document.getElementById("openDictBtn").disabled = !state.openMode;
+  document.getElementById("openDictBtn").title = state.openMode ? "" : Text("popupDictNeedOpen", "内置词典在宽松模式里使用。");
+  engineSelect.value = state.translateProvider || "deepseek";
   const localStatus = document.getElementById("localLlmStatus");
   if (state.localLlmAvailable) {
     localStatus.textContent = Text("popupLocalDetected", "已检测到本地大模型") + (state.localLlmModel ? "：" + state.localLlmModel : "");
@@ -123,6 +154,9 @@ document.getElementById("openModeBtn").addEventListener("click", async () => {
 });
 
 document.getElementById("openDictBtn").addEventListener("click", async () => {
+  if (document.getElementById("openDictBtn").disabled) {
+    return;
+  }
   await chrome.runtime.sendMessage({ type: "ToggleOpenDict" });
   await LoadState();
 });
@@ -135,23 +169,19 @@ document.getElementById("engineSelect").addEventListener("change", async (event)
   const result = await chrome.runtime.sendMessage({ type: "SetEngine", engine: event.target.value });
   await LoadState();
   if (result && result.available === false) {
-    document.getElementById("status").textContent = Text("popupLocalNotReady", "本地大模型还没有就绪，当前引擎没有改。");
+    SetStatus(Text("popupLocalNotReady", "本地大模型还没有就绪，当前引擎没有改。"), "warn");
   }
 });
 
 document.getElementById("replacePageBtn").addEventListener("click", async () => {
-  const status = document.getElementById("status");
-  status.textContent = Text("popupReplacing", "正在替换网页文字...");
+  SetStatus(Text("popupReplacing", "正在替换网页文字..."));
   const result = await chrome.runtime.sendMessage({ type: "ReplacePageText" });
-  status.textContent = (result && result.notice) || (result && result.ok ? Text("popupReplaced", "网页文字已替换") : Text("popupReplaceFailed", "网页文字替换没有完成。"));
+  SetStatus((result && result.notice) || (result && result.ok ? Text("popupReplaced", "网页文字已替换") : Text("popupReplaceFailed", "网页文字替换没有完成。")), result && result.ok ? "ok" : "warn");
 });
 
 document.getElementById("restorePageBtn").addEventListener("click", async () => {
   await chrome.runtime.sendMessage({ type: "RestorePageText" });
+  SetStatus(Text("popupRestored", "网页文字已恢复"), "ok");
 });
 
-LoadBundledPack("zh").then(() => {
-  ApplyPopupText();
-  FillTargetLang("zh");
-  return LoadState();
-});
+LoadBundledPack("zh").then(() => LoadState());

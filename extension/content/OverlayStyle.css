@@ -36,10 +36,32 @@
   bottom: 16px;
   z-index: 2147483647;
   border: 0;
-  border-radius: 16px;
-  padding: 8px 12px;
-  background: rgba(20, 20, 20, 0.72);
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: #1c2128;
   color: #fff;
   cursor: pointer;
   font-size: 13px;
+  font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+}
+
+#livesub-toggle-btn.livesub-on {
+  background: #2563eb;
+}
+
+#livesub-page-status {
+  position: fixed;
+  left: 16px;
+  bottom: 64px;
+  z-index: 2147483646;
+  max-width: min(360px, 70%);
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(28, 33, 40, 0.88);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+  font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
 }
