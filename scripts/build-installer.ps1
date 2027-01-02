@@ -29,9 +29,33 @@ New-Item -ItemType Directory -Force -Path (Join-Path $payloadDir "helpers") | Ou
 New-Item -ItemType Directory -Force -Path (Join-Path $payloadDir "docs") | Out-Null
 New-Item -ItemType Directory -Force -Path $distDir | Out-Null
 
+$qtRoot = "C:\Qt\6.8.3\llvm-mingw_64"
+$windeployqt = Join-Path $qtRoot "bin\windeployqt.exe"
+if (Test-Path $windeployqt) {
+  $env:PATH = (Join-Path $qtRoot "bin") + ";" + $env:PATH
+  & $windeployqt --release --no-translations --no-compiler-runtime (Join-Path $buildDir "LiveSub.exe") | Out-Null
+}
+if (-not (Test-Path (Join-Path $buildDir "Qt6Widgets.dll")) -and (Test-Path (Join-Path $qtRoot "bin\Qt6Widgets.dll"))) {
+  Copy-Item (Join-Path $qtRoot "bin\Qt6Core.dll") $buildDir -Force
+  Copy-Item (Join-Path $qtRoot "bin\Qt6Gui.dll") $buildDir -Force
+  Copy-Item (Join-Path $qtRoot "bin\Qt6Widgets.dll") $buildDir -Force
+  New-Item -ItemType Directory -Force -Path (Join-Path $buildDir "platforms") | Out-Null
+  Copy-Item (Join-Path $qtRoot "plugins\platforms\qwindows.dll") (Join-Path $buildDir "platforms") -Force
+  Set-Content -Path (Join-Path $buildDir "qt.conf") -Encoding ASCII -Value "[Paths]`r`nPlugins = ."
+}
 Copy-Item (Join-Path $buildDir "LiveSub.exe") (Join-Path $payloadDir "app") -Force
+Get-ChildItem $buildDir -Filter "*.dll" | ForEach-Object { Copy-Item $_.FullName (Join-Path $payloadDir "app") -Force }
+if (Test-Path (Join-Path $buildDir "platforms")) {
+  Copy-Item (Join-Path $buildDir "platforms") (Join-Path $payloadDir "app") -Recurse -Force
+}
 Copy-Item (Join-Path $buildDir "libc++.dll") (Join-Path $payloadDir "app") -Force
 Copy-Item (Join-Path $buildDir "libunwind.dll") (Join-Path $payloadDir "app") -Force
+if (Test-Path (Join-Path $buildDir "LiveSub.ico")) {
+  Copy-Item (Join-Path $buildDir "LiveSub.ico") (Join-Path $payloadDir "app") -Force
+}
+if (Test-Path (Join-Path $buildDir "providers")) {
+  Copy-Item (Join-Path $buildDir "providers") (Join-Path $payloadDir "app") -Recurse -Force
+}
 Set-Content -Path (Join-Path $payloadDir "app\Start-LiveSub.cmd") -Encoding ASCII -Value "@echo off`r`nstart `"`" `"%~dp0LiveSub.exe`"`r`n"
 Copy-Item (Join-Path $root "extension") $payloadDir -Recurse -Force
 Copy-Item (Join-Path $root "helpers\OpenModeWorker.py") (Join-Path $payloadDir "helpers") -Force
