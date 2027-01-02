@@ -3,6 +3,7 @@
 #include <string>
 
 std::string GetAppDataDir();
+std::string GetExeDir();
 std::string JoinPath(const std::string& left, const std::string& right);
 bool EnsureDirectory(const std::string& path);
 std::string ReadTextFile(const std::string& path);

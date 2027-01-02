@@ -1,0 +1,207 @@
+#include "OpenModePipeline.h"
+
+#include "AppPaths.h"
+#include "JsonUtil.h"
+
+#include <cstdio>
+#include <fstream>
+#include <nlohmann/json.hpp>
+#include <sstream>
+#include <vector>
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
+using nlohmann::json;
+
+static std::string Quote(const std::string& value) {
+  return "\"" + value + "\"";
+}
+
+std::string OpenModePipeline::FindPython() const {
+  std::string configured = GetEnvOrEmpty("LIVESUB_PYTHON");
+  if (!configured.empty()) {
+    return configured;
+  }
+  if (FileExists("C:\\Program Files\\Python312\\python.exe")) {
+    return "C:\\Program Files\\Python312\\python.exe";
+  }
+  return "python";
+}
+
+std::string OpenModePipeline::FindHelper() const {
+  std::string configured = GetEnvOrEmpty("LIVESUB_OPEN_MODE_HELPER");
+  if (!configured.empty() && FileExists(configured)) {
+    return configured;
+  }
+  std::string besideExe = JoinPath(JoinPath(GetExeDir(), "helpers"), "OpenModePipeline.py");
+  if (FileExists(besideExe)) {
+    return besideExe;
+  }
+  std::string fromBuild = JoinPath(JoinPath(JoinPath(GetExeDir(), ".."), ".."), "helpers");
+  std::string helper = JoinPath(fromBuild, "OpenModePipeline.py");
+  if (FileExists(helper)) {
+    return helper;
+  }
+#ifdef LIVESUB_SOURCE_DIR
+  std::string fromSource = JoinPath(JoinPath(LIVESUB_SOURCE_DIR, "helpers"), "OpenModePipeline.py");
+  if (FileExists(fromSource)) {
+    return fromSource;
+  }
+#endif
+  return "";
+}
+
+bool OpenModePipeline::Available() const {
+  return !FindHelper().empty();
+}
+
+std::string OpenModePipeline::RunHelper(const std::string& requestJson) const {
+  std::string helper = FindHelper();
+  if (helper.empty()) {
+    return "{\"ok\":false,\"error\":\"未找到宽松模式辅助脚本。请确认 helpers/OpenModePipeline.py 存在。\"}";
+  }
+  std::string workDir = JoinPath(GetAppDataDir(), "open-mode");
+  EnsureDirectory(workDir);
+  std::string requestPath = JoinPath(workDir, "request.json");
+  WriteTextFile(requestPath, requestJson);
+  std::string output;
+#ifdef _WIN32
+  SECURITY_ATTRIBUTES security;
+  security.nLength = sizeof(security);
+  security.lpSecurityDescriptor = nullptr;
+  security.bInheritHandle = TRUE;
+  HANDLE readPipe = nullptr;
+  HANDLE writePipe = nullptr;
+  if (!CreatePipe(&readPipe, &writePipe, &security, 0)) {
+    return "{\"ok\":false,\"error\":\"无法启动宽松模式辅助脚本。请确认已安装 Python。\"}";
+  }
+  SetHandleInformation(readPipe, HANDLE_FLAG_INHERIT, 0);
+  STARTUPINFOA startup;
+  ZeroMemory(&startup, sizeof(startup));
+  startup.cb = sizeof(startup);
+  startup.dwFlags = STARTF_USESTDHANDLES;
+  startup.hStdOutput = writePipe;
+  startup.hStdError = writePipe;
+  startup.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+  PROCESS_INFORMATION process;
+  ZeroMemory(&process, sizeof(process));
+  std::string command = Quote(FindPython()) + " " + Quote(helper) + " run " + Quote(requestPath);
+  std::vector<char> commandBuffer(command.begin(), command.end());
+  commandBuffer.push_back('\0');
+  SetEnvironmentVariableA("PYTHONIOENCODING", "utf-8");
+  SetEnvironmentVariableA("PYTHONUTF8", "1");
+  BOOL started = CreateProcessA(
+      nullptr,
+      commandBuffer.data(),
+      nullptr,
+      nullptr,
+      TRUE,
+      CREATE_NO_WINDOW,
+      nullptr,
+      nullptr,
+      &startup,
+      &process);
+  CloseHandle(writePipe);
+  if (!started) {
+    CloseHandle(readPipe);
+    return "{\"ok\":false,\"error\":\"无法启动宽松模式辅助脚本。请确认已安装 Python。\"}";
+  }
+  char buffer[512];
+  DWORD read = 0;
+  while (ReadFile(readPipe, buffer, sizeof(buffer), &read, nullptr) && read > 0) {
+    output.append(buffer, buffer + read);
+  }
+  WaitForSingleObject(process.hProcess, INFINITE);
+  CloseHandle(process.hThread);
+  CloseHandle(process.hProcess);
+  CloseHandle(readPipe);
+#else
+  std::string command = Quote(FindPython()) + " " + Quote(helper) + " run " + Quote(requestPath);
+  FILE* pipe = popen(command.c_str(), "r");
+  if (!pipe) {
+    return "{\"ok\":false,\"error\":\"无法启动宽松模式辅助脚本。请确认已安装 Python。\"}";
+  }
+  char buffer[512];
+  while (fgets(buffer, sizeof(buffer), pipe) != nullptr) {
+    output += buffer;
+  }
+  pclose(pipe);
+#endif
+  auto start = output.find('{');
+  auto end = output.rfind('}');
+  if (start == std::string::npos || end == std::string::npos || end < start) {
+    return "{\"ok\":false,\"error\":\"宽松模式辅助脚本没有返回有效结果。请先运行 scripts/install-open-mode.ps1。\"}";
+  }
+  return output.substr(start, end - start + 1);
+}
+
+ProviderResult OpenModePipeline::ReadManga(const VisionRequest& request) const {
+  ProviderResult result;
+  if (request.imageBytes.empty()) {
+    result.error = "漫画图片为空。当前没有生成译文，你可以换一页再试。";
+    return result;
+  }
+  std::string workDir = JoinPath(GetAppDataDir(), "open-mode");
+  EnsureDirectory(workDir);
+  std::string imagePath = JoinPath(workDir, "page.png");
+  std::ofstream imageFile(imagePath, std::ios::binary | std::ios::trunc);
+  imageFile.write(reinterpret_cast<const char*>(request.imageBytes.data()),
+                  static_cast<std::streamsize>(request.imageBytes.size()));
+  imageFile.close();
+
+  json payload = {
+      {"action", "manga"},
+      {"imagePath", imagePath},
+      {"sourceLang", request.sourceLang},
+      {"targetLang", request.targetLang},
+  };
+  try {
+    json body = json::parse(RunHelper(payload.dump()));
+    if (!body.value("ok", false)) {
+      result.error = body.value("error", "宽松模式没有完成本页识别。");
+      return result;
+    }
+    for (const auto& item : body["blocks"]) {
+      MangaBlock block;
+      block.x = item.value("x", 0.1);
+      block.y = item.value("y", 0.1);
+      block.w = item.value("w", 0.3);
+      block.h = item.value("h", 0.12);
+      block.sourceText = item.value("sourceText", "");
+      block.translatedText = item.value("translatedText", block.sourceText);
+      result.blocks.push_back(block);
+    }
+    result.ok = !result.blocks.empty();
+    if (!result.ok) {
+      result.error = "当前页没有识别到可翻译文字。";
+    }
+  } catch (...) {
+    result.error = "宽松模式结果解析失败。你可以稍后重试。";
+  }
+  return result;
+}
+
+ProviderResult OpenModePipeline::Translate(const TranslateRequest& request) const {
+  ProviderResult result;
+  json payload = {
+      {"action", "translate"},
+      {"text", request.text},
+      {"sourceLang", request.sourceLang},
+      {"targetLang", request.targetLang},
+  };
+  try {
+    json body = json::parse(RunHelper(payload.dump()));
+    result.text = body.value("text", request.text);
+    result.ok = body.value("ok", false) && !result.text.empty();
+    if (!result.ok) {
+      result.error = body.value("error", "机器翻译没有完成。已保留原文。");
+      result.text = request.text;
+    }
+  } catch (...) {
+    result.error = "机器翻译结果解析失败。已保留原文。";
+    result.text = request.text;
+  }
+  return result;
+}

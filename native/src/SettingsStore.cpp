@@ -37,6 +37,7 @@ json SettingsStore::ToPublicJson() const {
       {"translateProvider", settings_.translateProvider},
       {"mangaProvider", settings_.mangaProvider},
       {"localFallback", settings_.localFallback},
+      {"openMode", settings_.openMode},
       {"timingMode", settings_.timingMode},
       {"subtitleMode", settings_.subtitleMode},
       {"cacheEnabled", settings_.cacheEnabled},
@@ -62,6 +63,7 @@ void SettingsStore::ApplyPublicJson(const json& body) {
   settings_.translateProvider = body.value("translateProvider", settings_.translateProvider);
   settings_.mangaProvider = body.value("mangaProvider", settings_.mangaProvider);
   settings_.localFallback = body.value("localFallback", settings_.localFallback);
+  settings_.openMode = body.value("openMode", settings_.openMode);
   settings_.timingMode = body.value("timingMode", settings_.timingMode);
   settings_.subtitleMode = body.value("subtitleMode", settings_.subtitleMode);
   settings_.cacheEnabled = body.value("cacheEnabled", settings_.cacheEnabled);

@@ -28,6 +28,19 @@ std::string GetAppDataDir() {
 #endif
 }
 
+std::string GetExeDir() {
+#ifdef _WIN32
+  char buffer[MAX_PATH] = {0};
+  DWORD size = GetModuleFileNameA(nullptr, buffer, MAX_PATH);
+  if (size == 0) {
+    return ".";
+  }
+  return std::filesystem::path(buffer).parent_path().string();
+#else
+  return std::filesystem::current_path().string();
+#endif
+}
+
 std::string JoinPath(const std::string& left, const std::string& right) {
   return (std::filesystem::path(left) / right).string();
 }
