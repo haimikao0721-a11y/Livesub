@@ -212,6 +212,32 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sendResponse(result);
       return;
     }
+    if (message.type === "TranslateBatch") {
+      await LoadRuntime();
+      const result = await Api("/v1/translate/batch", {
+        texts: message.texts || [],
+        sourceLang: message.sourceLang || "auto",
+      });
+      sendResponse(result);
+      return;
+    }
+    if (message.type === "ReplacePageText") {
+      await LoadRuntime();
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (tab && tab.id) {
+        await SendTabMessage(tab.id, { type: "ReplacePageText" });
+      }
+      sendResponse({ ok: true });
+      return;
+    }
+    if (message.type === "RestorePageText") {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (tab && tab.id) {
+        await SendTabMessage(tab.id, { type: "RestorePageText" });
+      }
+      sendResponse({ ok: true });
+      return;
+    }
     if (message.type === "MangaPage") {
       await LoadRuntime();
       const result = await Api("/v1/manga/page", message.payload);

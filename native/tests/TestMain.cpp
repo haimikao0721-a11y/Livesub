@@ -110,6 +110,8 @@ int main() {
   auto localCue = engine.TranslateText("hello", "en");
   Expect(localCue.translatedText == "hello" || !localCue.translatedText.empty(), "local llm missing keeps a result");
   settings.Get().translateProvider = "demo";
+  auto batch = engine.TranslateBatch({"hello", "world"}, "en");
+  Expect(batch.size() == 2 && !batch[0].translatedText.empty() && !batch[1].translatedText.empty(), "translate batch");
 
   cache.Close();
   if (failures == 0) {

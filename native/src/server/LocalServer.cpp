@@ -232,6 +232,41 @@ bool LocalServer::Start() {
       }
     });
 
+    server->Post("/v1/translate/batch", [this](const httplib::Request& request, httplib::Response& response) {
+      if (!CheckToken(request, token_)) {
+        WriteUnauthorized(traceLog_, response);
+        return;
+      }
+      try {
+        json body = json::parse(request.body);
+        std::vector<std::string> texts;
+        if (body.contains("texts") && body["texts"].is_array()) {
+          for (const auto& item : body["texts"]) {
+            texts.push_back(item.get<std::string>());
+          }
+        }
+        auto cues = engine_.TranslateBatch(texts, body.value("sourceLang", "auto"));
+        json items = json::array();
+        for (const auto& cue : cues) {
+          items.push_back(CueToJson(cue));
+        }
+        json out = {{"ok", true}, {"items", items}};
+        response.set_content(out.dump(), "application/json");
+      } catch (...) {
+        std::string traceId = traceLog_.NewTraceId();
+        json body = {
+            {"ok", false},
+            {"traceId", traceId},
+            {"errorCode", "INVALID_INPUT"},
+            {"notice", "这次整页翻译请求内容不完整。当前没有替换网页文字，你可以稍后重试。"},
+            {"action", "回到要翻译的页面后再试。"},
+        };
+        traceLog_.Write("error", traceId, "translate", "invalid", 0, body["notice"]);
+        response.status = 400;
+        response.set_content(body.dump(), "application/json");
+      }
+    });
+
     server->Post("/v1/cache/clear", [this](const httplib::Request& request, httplib::Response& response) {
       if (!CheckToken(request, token_)) {
         WriteUnauthorized(traceLog_, response);

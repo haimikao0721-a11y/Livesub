@@ -22,7 +22,7 @@
 
 ### tag3: 插件模块
 - tag1: `extension/background`：本机服务通信和采集控制
-- tag2: `extension/content`：字幕叠加和漫画覆盖
+- tag2: `extension/content`：字幕叠加、漫画覆盖和网页文字替换
 - tag3: `extension/popup`：连接、语言和宽松模式开关
 - tag4: `extension/offscreen`：页内音频采集
 
@@ -57,7 +57,7 @@ This document describes LiveSub module boundaries after the split. Chinese comes
 
 ### tag3: Extension modules
 - tag1: `extension/background`: local service calls and capture control
-- tag2: `extension/content`: subtitle overlay and manga covers
+- tag2: `extension/content`: subtitle overlay, manga covers, and page text replacement
 - tag3: `extension/popup`: connection, language, and open-mode switch
 - tag4: `extension/offscreen`: tab audio capture
 
