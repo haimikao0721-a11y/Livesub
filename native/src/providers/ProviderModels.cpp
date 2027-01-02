@@ -1,5 +1,7 @@
 #include "Providers.h"
 
+#include "LanguageStore.h"
+
 #include "ProviderInternal.h"
 #include "SettingsStore.h"
 
@@ -280,27 +282,27 @@ ProviderResult ProviderHub::TestLink(const std::string& providerId) const {
   ProviderResult result;
   if (providerId == "demo") {
     result.ok = true;
-    result.text = "演示模式不调用外网，链路可用。";
+    result.text = SharedLanguages().Text("linkDemo");
     return result;
   }
   if (providerId == "local") {
     if (LocalLlmAvailable()) {
       result.ok = true;
-      result.text = "本机模型服务已连通。";
+      result.text = SharedLanguages().Text("linkLocalOk");
       if (!LocalLlmModel().empty()) {
-        result.text += " 当前模型：" + LocalLlmModel();
+        result.text += " " + SharedLanguages().Text("linkLocalModel") + LocalLlmModel();
       }
       return result;
     }
-    result.error = "没有检测到本机模型服务。";
+    result.error = SharedLanguages().Text("linkLocalMissing");
     return result;
   }
   if (providerId != "custom" && !keyStore_.HasKey(providerId == "google" ? "gemini" : providerId)) {
-    result.error = "还没有保存密钥，先申请并填写后再测试。";
+    result.error = SharedLanguages().Text("linkKeyMissing");
     return result;
   }
   if (providerId == "custom" && settings_.Get().customUrl.empty()) {
-    result.error = "还没有填写自定义服务地址。";
+    result.error = SharedLanguages().Text("linkCustomMissing");
     return result;
   }
 
@@ -313,8 +315,8 @@ ProviderResult ProviderHub::TestLink(const std::string& providerId) const {
       }
     }
     result.ok = true;
-    result.text = "链路通畅，读到 " + std::to_string(models.size()) + " 个模型，其中 " +
-                  std::to_string(multimodalCount) + " 个支持多模态。";
+    result.text = SharedLanguages().Text("linkOkModels") + " " + std::to_string(models.size()) + " / " +
+                  std::to_string(multimodalCount);
     return result;
   }
 
@@ -325,9 +327,9 @@ ProviderResult ProviderHub::TestLink(const std::string& providerId) const {
   auto translated = Translate(providerId == "google" ? "gemini" : providerId, request);
   if (translated.ok) {
     result.ok = true;
-    result.text = "链路通畅，测试翻译已返回结果。";
+    result.text = SharedLanguages().Text("linkOkTranslate");
     return result;
   }
-  result.error = translated.error.empty() ? "链路不通，模型列表和测试翻译都没有成功。" : translated.error;
+  result.error = translated.error.empty() ? SharedLanguages().Text("linkFail") : translated.error;
   return result;
 }

@@ -2,7 +2,9 @@
 #include "CacheStore.h"
 #include "Engine.h"
 #include "HttpClient.h"
+#include "JsonUtil.h"
 #include "KeyStore.h"
+#include "LanguageStore.h"
 #include "Providers.h"
 #include "SettingsStore.h"
 #include "TraceLog.h"
@@ -35,6 +37,26 @@ int main() {
   settings.Get().uiLang = "en";
   settings.Save();
   Expect(settings.Load() && settings.Get().openMode && !settings.Get().openDict && settings.Get().uiLang == "en", "settings load");
+  settings.Get().uiLang = "zh";
+  settings.Save();
+  LoadSharedLanguages("zh");
+  Expect(SharedLanguages().ListPacks().size() >= 8, "eight language packs");
+  Expect(SharedLanguages().Text("navHome") == "首页", "chinese pack text");
+  LoadSharedLanguages("ko");
+  Expect(SharedLanguages().UiLang() == "ko" && SharedLanguages().Text("navHome") == "홈", "korean pack text");
+  LoadSharedLanguages("es");
+  Expect(SharedLanguages().LangName("fr") == "Francés", "spanish language names");
+  std::string extraDir = JoinPath(dir, "locales");
+  EnsureDirectory(extraDir);
+  WriteTextFile(JoinPath(extraDir, "it.json"),
+                "{\"code\":\"it\",\"name\":\"Italiano\",\"strings\":{\"navHome\":\"Inizio\"},\"langNames\":{\"it\":\"Italiano\"}}");
+  LoadSharedLanguages("it");
+  Expect(SharedLanguages().HasPack("it") && SharedLanguages().Text("navHome") == "Inizio", "inserted language pack");
+  Expect(DetectLangHint("안녕하세요") == "ko", "detect korean");
+  LoadSharedLanguages("ru");
+  Expect(SharedLanguages().UiLang() == "ru" && SharedLanguages().Text("navHome") == "Главная", "russian pack text");
+  Expect(DetectLangHint("Привет") == "ru", "detect russian");
+  LoadSharedLanguages("zh");
   settings.Get().uiLang = "zh";
   settings.Save();
   settings.Get().localLlmModel = "demo-local";

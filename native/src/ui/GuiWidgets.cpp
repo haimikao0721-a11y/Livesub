@@ -20,7 +20,7 @@ static QString U8(const std::string& text) {
 
 QString GuiStyleSheet() {
   return QStringLiteral(
-      "QMainWindow, QWidget#root { background: #f4f6f8; color: #1c2128; font-family: 'Microsoft YaHei UI'; font-size: 14px; }"
+      "QMainWindow, QWidget#root { background: #f4f6f8; color: #1c2128; font-family: 'Microsoft YaHei UI', 'Malgun Gothic', 'Yu Gothic UI', 'Segoe UI', sans-serif; font-size: 14px; }"
       "QWidget#sidebar { background: #eef2f6; }"
       "QLabel#brandTitle { font-size: 16px; font-weight: 600; }"
       "QLabel#groupLabel { color: #667085; font-size: 11px; font-weight: 600; padding: 10px 12px 4px 12px; }"

@@ -1,6 +1,6 @@
 ﻿param(
   [string]$InstallDir = "",
-  [ValidateSet("zh", "en", "ja", "")]
+  [ValidateSet("zh", "en", "ja", "ko", "es", "fr", "de", "ru", "")]
   [string]$UiLang = "",
   [switch]$Silent
 )
@@ -21,41 +21,72 @@ function Get-AppSource([string]$root) {
   return $root
 }
 
-function Get-Text([string]$lang, [string]$key) {
-  $table = @{
-    zh = @{
-      title = "LiveSub 安装"
-      dir = "安装位置"
-      browse = "浏览"
-      lang = "首选语言"
-      install = "安装"
-      cancel = "取消"
-      done = "安装完成。可以启动 LiveSub，再加载 extension 目录。"
-      missing = "安装包内容不完整。"
-    }
-    en = @{
-      title = "LiveSub Setup"
-      dir = "Install location"
-      browse = "Browse"
-      lang = "Preferred language"
-      install = "Install"
-      cancel = "Cancel"
-      done = "Installation finished. Start LiveSub, then load the extension folder."
-      missing = "The installer payload is incomplete."
-    }
-    ja = @{
-      title = "LiveSub セットアップ"
-      dir = "インストール先"
-      browse = "参照"
-      lang = "優先言語"
-      install = "インストール"
-      cancel = "キャンセル"
-      done = "インストールが完了しました。LiveSub を起動し、extension フォルダーを読み込んでください。"
-      missing = "インストーラーの内容が不完全です。"
+function Get-LocalePack([string]$lang) {
+  $candidates = @(
+    (Join-Path $payloadRoot "locales\$lang.json"),
+    (Join-Path $payloadRoot "app\locales\$lang.json"),
+    (Join-Path (Split-Path -Parent $PSScriptRoot) "locales\$lang.json")
+  )
+  foreach ($path in $candidates) {
+    if (Test-Path $path) {
+      return (Get-Content $path -Raw -Encoding UTF8 | ConvertFrom-Json)
     }
   }
-  if (-not $table.ContainsKey($lang)) { $lang = "zh" }
-  return $table[$lang][$key]
+  return $null
+}
+
+function Get-Text([string]$lang, [string]$key) {
+  $map = @{
+    title = "installTitle"
+    dir = "installDir"
+    browse = "browse"
+    lang = "preferredLang"
+    install = "install"
+    cancel = "cancel"
+    done = "installDone"
+    missing = "payloadMissing"
+  }
+  $pack = Get-LocalePack $lang
+  if (-not $pack) { $pack = Get-LocalePack "zh" }
+  if ($pack -and $pack.strings) {
+    $stringKey = $map[$key]
+    $value = $pack.strings.$stringKey
+    if ($value) { return [string]$value }
+  }
+  return $key
+}
+
+function Get-LangChoices() {
+  $codes = @("zh", "en", "ja", "ko", "es", "fr", "de", "ru")
+  $names = @()
+  foreach ($code in $codes) {
+    $pack = Get-LocalePack $code
+    if ($pack -and $pack.name) {
+      $names += [string]$pack.name
+    } else {
+      $names += $code
+    }
+  }
+  $localeDirs = @(
+    (Join-Path $payloadRoot "locales"),
+    (Join-Path $env:APPDATA "LiveSub\locales")
+  )
+  foreach ($dir in $localeDirs) {
+    if (-not (Test-Path $dir)) { continue }
+    Get-ChildItem $dir -Filter "*.json" | ForEach-Object {
+      $code = [IO.Path]::GetFileNameWithoutExtension($_.Name)
+      if ($codes -notcontains $code) {
+        $codes += $code
+        try {
+          $pack = Get-Content $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+          $names += $(if ($pack.name) { [string]$pack.name } else { $code })
+        } catch {
+          $names += $code
+        }
+      }
+    }
+  }
+  return @{ codes = $codes; names = $names }
 }
 
 function Save-InstallSettings([string]$lang) {
@@ -87,6 +118,10 @@ function Install-LiveSub([string]$targetDir, [string]$lang) {
     Copy-Item (Join-Path $appSource "LiveSub.ico") $appDir -Force
   }
   Copy-Item (Join-Path $payloadRoot "extension") $targetDir -Recurse -Force
+  if (Test-Path (Join-Path $payloadRoot "locales")) {
+    Copy-Item (Join-Path $payloadRoot "locales") $targetDir -Recurse -Force
+    Copy-Item (Join-Path $payloadRoot "locales") $appDir -Recurse -Force
+  }
   Copy-Item (Join-Path $payloadRoot "helpers") $targetDir -Recurse -Force
   if (Test-Path (Join-Path $payloadRoot "docs")) {
     Copy-Item (Join-Path $payloadRoot "docs") $targetDir -Recurse -Force
@@ -188,12 +223,13 @@ $langBox.Left = 140
 $langBox.Top = 60
 $langBox.Width = 260
 $langBox.DropDownStyle = "DropDownList"
-[void]$langBox.Items.Add("中文")
-[void]$langBox.Items.Add("English")
-[void]$langBox.Items.Add("日本語")
+$langChoices = Get-LangChoices
+foreach ($name in $langChoices.names) {
+  [void]$langBox.Items.Add($name)
+}
 $langBox.SelectedIndex = 0
 $langBox.Add_SelectedIndexChanged({
-  $selected = @("zh", "en", "ja")[$langBox.SelectedIndex]
+  $selected = $langChoices.codes[$langBox.SelectedIndex]
   $form.Text = Get-Text $selected "title"
   $dirLabel.Text = Get-Text $selected "dir"
   $browseBtn.Text = Get-Text $selected "browse"
@@ -209,7 +245,7 @@ $installBtn.Top = 120
 $installBtn.Width = 120
 $installBtn.Text = Get-Text $UiLang "install"
 $installBtn.Add_Click({
-  $selected = @("zh", "en", "ja")[$langBox.SelectedIndex]
+  $selected = $langChoices.codes[$langBox.SelectedIndex]
   try {
     Install-LiveSub $dirBox.Text $selected
     [System.Windows.Forms.MessageBox]::Show((Get-Text $selected "done"), (Get-Text $selected "title"))
