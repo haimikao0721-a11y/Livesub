@@ -13,11 +13,13 @@
 ### tag2: 主要接口
 - tag1: `/health`：检查服务是否在线
 - tag2: `/v1/bootstrap`：读取设置、服务商状态和本地大模型是否可用
-- tag3: `/v1/video/chunk`：处理视频字幕
-- tag4: `/v1/manga/page`：处理漫画页
-- tag5: `/v1/translate`：翻译一句文本
-- tag6: `/v1/translate/batch`：翻译一组网页文字
-- tag7: `/v1/review`：按运行编号复查
+- tag3: `/v1/video/chunk`：处理视频音频片段
+- tag4: `/v1/video/captions`：翻译视频字幕轨
+- tag5: `/v1/video/cues`：按时间点读取已缓存字幕
+- tag6: `/v1/manga/page`：处理漫画页
+- tag7: `/v1/translate`：翻译一句文本
+- tag8: `/v1/translate/batch`：翻译一组网页文字
+- tag9: `/v1/review`：按运行编号复查
 
 ### tag3: 调用关系
 - tag1: 服务层接收请求
@@ -38,11 +40,13 @@ This document describes the LiveSub local middle layer. Chinese comes first, the
 ### tag2: Main APIs
 - tag1: `/health`: check whether the service is online
 - tag2: `/v1/bootstrap`: read settings, provider status, and whether a local large model is available
-- tag3: `/v1/video/chunk`: process video subtitles
-- tag4: `/v1/manga/page`: process a manga page
-- tag5: `/v1/translate`: translate one sentence
-- tag6: `/v1/translate/batch`: translate a group of page texts
-- tag7: `/v1/review`: review by run id
+- tag3: `/v1/video/chunk`: process a video audio chunk
+- tag4: `/v1/video/captions`: translate a video caption track
+- tag5: `/v1/video/cues`: load cached cues for a playback time
+- tag6: `/v1/manga/page`: process a manga page
+- tag7: `/v1/translate`: translate one sentence
+- tag8: `/v1/translate/batch`: translate a group of page texts
+- tag9: `/v1/review`: review by run id
 
 ### tag3: Call flow
 - tag1: The server module receives the request

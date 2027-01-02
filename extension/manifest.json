@@ -29,9 +29,10 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["content/OverlayUi.js", "content/MangaOverlay.js", "content/PageTextReplace.js", "content/ContentMain.js"],
+      "js": ["content/OverlayUi.js", "content/MangaOverlay.js", "content/PageTextReplace.js", "content/MediaPipeline.js", "content/ContentMain.js"],
       "css": ["content/OverlayStyle.css"],
-      "run_at": "document_idle"
+      "run_at": "document_idle",
+      "all_frames": true
     }
   ]
 }

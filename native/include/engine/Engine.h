@@ -45,6 +45,11 @@ class Engine {
  public:
   Engine(SettingsStore& settings, KeyStore& keys, CacheStore& cache, ProviderHub& providers, TraceLog& traceLog);
   VideoChunkResponse ProcessVideoChunk(const VideoChunkRequest& request);
+  VideoChunkResponse TranslateCaptions(
+      const std::string& mediaKey,
+      const std::vector<SubtitleCue>& cues,
+      const std::string& sourceLang);
+  VideoChunkResponse LoadTimedCues(const std::string& mediaKey, int64_t startMs, int64_t endMs);
   MangaPageResult ProcessMangaPage(const MangaRequest& request);
   SubtitleCue TranslateText(const std::string& text, const std::string& sourceLang);
   std::vector<SubtitleCue> TranslateBatch(const std::vector<std::string>& texts, const std::string& sourceLang);

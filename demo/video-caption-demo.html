@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>LiveSub Video Caption Demo</title>
+    <style>
+      body { font-family: "Segoe UI", sans-serif; margin: 24px; background: #111; color: #eee; }
+      video { width: 640px; background: #000; }
+    </style>
+  </head>
+  <body>
+    <h1>LiveSub 视频字幕轨确认页</h1>
+    <p>开启插件后播放视频。有字幕轨时会先翻译字幕轨，没有字幕轨时再拆音轨或页内采集。</p>
+    <video id="player" controls crossorigin="anonymous">
+      <source src="caption-demo.mp4" type="video/mp4" />
+      <track kind="captions" srclang="en" label="English" src="captions-demo.vtt" default />
+    </video>
+  </body>
+</html>

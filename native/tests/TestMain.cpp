@@ -112,6 +112,14 @@ int main() {
   settings.Get().translateProvider = "demo";
   auto batch = engine.TranslateBatch({"hello", "world"}, "en");
   Expect(batch.size() == 2 && !batch[0].translatedText.empty() && !batch[1].translatedText.empty(), "translate batch");
+  SubtitleCue caption;
+  caption.startMs = 0;
+  caption.endMs = 2000;
+  caption.sourceText = "caption hello";
+  auto captionResult = engine.TranslateCaptions("demo://caption", {caption}, "en");
+  Expect(captionResult.ok && captionResult.cues.size() == 1 && !captionResult.cues[0].translatedText.empty(), "translate captions");
+  auto timed = engine.LoadTimedCues("demo://caption", 500, 501);
+  Expect(timed.ok && !timed.cues.empty(), "load timed cues");
 
   cache.Close();
   if (failures == 0) {
